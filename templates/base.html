@@ -1,20 +1,39 @@
 <!DOCTYPE html>
+{% load static %}
 
 <html lang="en">
+
     {% include 'head.html'%}
 
-    <body style="font-family: 'NanumBarunpenR';">
-        {% include 'header.html'%}
-        <!-- {% include 'sidebar.html' %} -->
-        <hr>
+    <body>
+        <!-- .wrapper keeps sidebar & main content side by side -->
+        <div class="wrapper">
+            {% include 'sidebar.html' %}
 
-        {% block content %}
-        {% endblock %}
-        
-        
-        <hr>
-        {% include 'footer.html'%}
+            <div class="main p-3">
+                {% include 'header.html' %}
+                
+                <hr>
+                
+                {% block content %}
+                {% endblock %}
+                
+                <hr>
+                
+                {% include 'footer.html' %}
+            </div>
+        </div>
 
+
+        <!-- Load Bootstrap JS bundle (needed for collapse, etc.) -->
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" 
+                integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" 
+                crossorigin="anonymous">
+        </script>
+
+        <!-- Load your sidebar toggle script (example) -->
+        <!-- Make sure script.js is located in your static folder -->
+        <script src="{% static 'js/script.js' %}"></script>
     </body>
 
 </html>
