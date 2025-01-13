@@ -19,6 +19,18 @@
     }
 
 }
+/* CUSTOM BUTTONS */
+.custom-button {
+    background-color: #00274c;
+    border-color: #00274c;
+    color: #ffffff; /* Optional: Set text color for better visibility */
+}
+  
+.custom-button:hover {
+    background-color: #004680; /* Optional: Define hover state */
+    border-color: #004680;
+}
+
 
 
 /* SIDEBAR */
@@ -79,7 +91,9 @@ body {
     background-color: transparent;
     cursor: pointer;
     border: 0;
-    padding: 1rem 1.5rem;
+    display: flex;
+    align-items: center;
+    padding: .625rem 1.75rem; /* Same as .sidebar-link */
 }
 
 .toggle-btn i {
@@ -108,16 +122,18 @@ body {
 }
 
 a.sidebar-link {
+    display: flex;
+    align-items: center;    /* Make icon & text share the same vertical center */
+
     padding: .625rem 1.625rem;
     color: #FFF;
-    display: block;
-    font-size: 0.9rem;
+    font-size: 1rem;
     white-space: nowrap;
     border-left: 3px solid transparent;
 }
 
 .sidebar-link i {
-    font-size: 1.1rem;
+    font-size: 1.35rem;
     margin-right: .75rem;
 }
 
@@ -164,4 +180,3 @@ a.sidebar-link:hover {
     transform: rotate(45deg);
     transition: all .2s ease-out;
 }
-

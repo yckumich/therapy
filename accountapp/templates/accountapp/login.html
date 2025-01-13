@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+
+{% block content %}
+<div style="text-align: center; max-width: 500px; margin: 4rem auto;">
+    <div>
+        <h4>Sign in</h4>
+    </div>
+    <div>
+        <form action="{% url 'accountapp:login' %}" method="POST">
+            {% csrf_token %}
+            <!-- {{form}} -->
+            {% bootstrap_form form %}
+
+            <input type="submit" 
+            class="btn btn-primary w-100 mt-3 custom-button" 
+            value="Sign In">
+            <!-- <input type="hidden" name="next" value="{{ request.GET.next }}"> -->
+
+        </form>
+    </div>
+</div>
+
+
+{% endblock %}

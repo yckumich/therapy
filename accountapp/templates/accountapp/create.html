@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+
+
+{% block content %}
+<div style="text-align: center; max-width: 500px; margin: 4rem auto;">
+  <h2 class="mb-4">Sign Up</h2>
+  <span style="font-size: 90%; opacity: 0.76;">
+    We do not collect email addresses, ensuring no link to your identity. However, this also means that your username or password cannot be recovered. Please make sure to write them down and keep them safe.     
+  </span>
+  
+
+
+  <form method="POST" action="{% url 'accountapp:create' %}">
+    {% csrf_token %}
+    <!-- Render form fields in a paragraph layout or manually -->
+    {% bootstrap_form form %}
+
+    <button type="submit" 
+    class="btn btn-primary w-100 mt-3 custom-button">
+      Create Account
+    </button>
+  </form>
+</div>
+{% endblock content %}

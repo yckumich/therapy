@@ -11,13 +11,22 @@
     </div>
 
     <ul class="sidebar-nav">
-        <!-- Profile -->
+        <!-- Home -->
         <li class="sidebar-item">
-            <a href="#" class="sidebar-link">
+            <a href="{% url 'accountapp:landing'%}" class="sidebar-link">
+                <i class="lni lni-home"></i>
+                <span>Home</span>
+            </a>
+        </li>
+        <!-- Profile -->
+        {% if user.is_authenticated %}
+        <li class="sidebar-item">
+            <a href="{% url 'accountapp:detail' pk=user.pk %}" class="sidebar-link">
                 <i class="lni lni-user"></i>
                 <span>Profile</span>
             </a>
         </li>
+        {% endif %}
 
         <!-- Task -->
         <li class="sidebar-item">
@@ -26,6 +35,7 @@
                 <span>Task</span>
             </a>
         </li>
+        
         <!-- Collapse:Auth -->
         <li class="sidebar-item">
             <a href="#" class="sidebar-link collapsed has-dropdown" data-bs-toggle="collapse"
@@ -72,22 +82,24 @@
         <li class="sidebar-item">
             <a href="#" class="sidebar-link">
                 <i class="lni lni-popup"></i>
-                <span>Notification</span>
+                <span>Resource</span>
             </a>
         </li>
         <li class="sidebar-item">
             <a href="#" class="sidebar-link">
-                <i class="lni lni-cog"></i>
-                <span>Setting</span>
+                <i class="lni lni-users"></i> 
+                <span>About</span>
             </a>
         </li>
     </ul>
 
     <!-- Logout -->
+    {% if not user.is_authenticated %}
     <div class="sidebar-footer">
-        <a href="#" class="sidebar-link">
-            <i class="lni lni-exit"></i>
-            <span>Logout</span>
+        <a href="{% url 'accountapp:login' %}" class="sidebar-link">
+            <i class="lni lni-enter"></i>
+            <span>Login</span>
         </a>
     </div>
+    {% endif %}
 </aside>

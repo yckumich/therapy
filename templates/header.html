@@ -1,10 +1,15 @@
 <style>
     .whole_header {
         font-family: 'Oswald', sans-serif;
-        text-align: center;
-        margin: 2rem 0;
+        /* Instead of position: relative; use flex layout */
+        display: flex;
+        align-items: center;      /* Vertically center items in the row */
+        justify-content: space-between; /* “Therapy” on the left, user links on the right */
+        margin: 0.5rem 2rem;       /* Adjust spacing to your preference */
+        text-align: left;        /* So the H1 doesn’t center itself automatically */
     }
 
+    /* You can keep the styling for your custom buttons as is */
     .button-as-text {
         border: none;
         background: none;
@@ -13,18 +18,60 @@
         cursor: pointer;
         padding: 0;
     }
+    .button-as-text:hover {
+        text-decoration: underline;
+    }
 </style>
 
 <div class="whole_header">
+    <!-- Left side: Title -->
+    <h1 style="margin: 0;">Therapy</h1>
+
+    <!-- Right side: Logged-In Links -->
     <div>
-        <h1>Therapy</h1>
-    </div>
+        {% if user.is_authenticated %}
+            <span style="color: #ffcc00; padding: 0.3rem 0.3rem;">Welcome, {{ user.username }}</span> |
+            
+            <!-- <a href="{% url 'accountapp:detail' pk=user.pk %}" style="background-color: #ffffff00; border: 2px solid #ffffff00; color: #000000; padding: 0.3rem 0.3rem; border-radius: 5px; font-size: 1rem; margin: 0rem; cursor: pointer;"
+            onmouseover="this.style.backgroundColor='#00274c'; this.style.color='#ffffff'; this.style.borderColor='#ffffff00';"
+            onmouseout="this.style.backgroundColor='#ffffff00'; this.style.color='#00274c'; this.style.borderColor='#ffffff00';"
+            >   
+                Profile
+            </a> 
+            |  -->
+            <form method="GET" action="{% url 'accountapp:detail' pk=user.pk %}" style="display: inline;">
+                <button
+                    type="submit"
+                    style="background-color: #ffffff00; border: 2px solid #ffffff00; color: #000000; padding: 0.3rem 0.3rem; border-radius: 5px; font-size: 1rem; margin: 0rem; cursor: pointer;"
+                    onmouseover="this.style.backgroundColor='#00274c'; this.style.color='#ffffff'; this.style.borderColor='#ffffff00';"
+                    onmouseout="this.style.backgroundColor='#ffffff00'; this.style.color='#00274c'; this.style.borderColor='#ffffff00';"
+                >
+                    Profile
+                </button>
+            </form> | 
 
-    <div class="button-as-text">
-        <span>nav1</span> |
-        <span>nav2</span> |
-        <span>nav3</span> | 
-        <span>nav4</span>
+            <form method="POST" action="{% url 'accountapp:logout' %}" style="display: inline;">
+                <button
+                    type="submit"
+                    style="background-color: #ffffff00; border: 2px solid #ffffff00; color: #000000; padding: 0.3rem 0.3rem; border-radius: 5px; font-size: 1rem; margin: 0rem; cursor: pointer;"
+                    onmouseover="this.style.backgroundColor='#00274c'; this.style.color='#ffffff'; this.style.borderColor='#ffffff00';"
+                    onmouseout="this.style.backgroundColor='#ffffff00'; this.style.color='#00274c'; this.style.borderColor='#ffffff00';"
+                >
+                {% csrf_token %}
+                    Log out
+                </button>
+            </form>
+        {% else %}
+            <form method="GET" action="{% url 'accountapp:login' %}" style="display: inline;">
+                <button
+                    type="submit"
+                    style="background-color: #ffffff00; border: 2px solid #ffffff00; color: #000000; padding: 0.3rem 0.5rem; border-radius: 5px; font-size: 1rem; margin: 0rem; cursor: pointer;"
+                    onmouseover="this.style.backgroundColor='#00274c'; this.style.color='#ffffff'; this.style.borderColor='#ffffff00';"
+                    onmouseout="this.style.backgroundColor='#ffffff00'; this.style.color='#00274c'; this.style.borderColor='#ffffff00';"
+                >
+                    Log in
+                </button>
+            </form>
+        {% endif %}
     </div>
-
 </div>
