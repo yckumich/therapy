@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+
+{% block content %}
+<div style="text-align: center; max-width: 500px; margin: 4rem auto;">
+    <!-- Page Title -->
+    <h2 class="mb-4">Update a Conversation</h2>
+
+    <!-- Explanation Paragraph -->
+    <p class="text-muted" style="margin-bottom: 2rem;">
+        A conversation is your top-level container for therapy sessions and chatbot interactions.
+        By creating a new conversation, you can organize your sessions under one topic or goal.
+    </p>
+    
+
+    <!-- The Conversation Creation Form -->
+    <form method="POST" action="{% url 'interactionapp:conversation-update' target_conversation.pk %}">
+        {% csrf_token %}
+    
+        <!-- Render form fields individually -->
+        <div class="mb-3">
+            <label for="id_topic" class="form-label" style="font-weight: 600;">Topic</label>
+            <!-- 
+              Renders the 'topic' field (TextInput), 
+              with .form-control and placeholder from forms.py
+            -->
+            {{ form.topic }}
+        </div>
+
+        
+        <div class="mb-3">
+            <label for="id_description" class="form-label" style="font-weight: 600;">Description (optional)</label>
+            <!-- 
+              Renders the 'description' field (Textarea), 
+              with .form-control, rows=3, placeholder 
+            -->
+            {{ form.description }}
+            <small class="text-muted">
+                A brief explanation about why you're creating this conversation. 
+                This could include your goals, concerns, or any helpful context. 
+            </small>
+        </div>
+        
+        <!-- Submit Button -->
+        <div style="margin-top: 2rem;">
+            <button type="submit" class="btn btn-primary w-100 custom-button">
+                Update Conversation
+            </button>
+        </div>
+
+    </form>
+
+</div>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div style="max-width: 700px; margin: 4rem auto;">
+    <h2>Your Conversations</h2>
+    <hr>
+
+    {% if object_list %}
+        <ul class="list-group list-group-flush">
+            {% for conv in object_list %}
+            <li class="list-group-item">
+                <a href="{% url 'interactionapp:conversation-detail' conv.pk %}">
+                    {{ conv.topic }}
+                </a>
+                <br>
+                <small class="text-muted">{{ conv.created_at|date:"M d, Y h:i A" }}</small>
+            </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="text-muted">You have no conversations yet.</p>
+    {% endif %}
+
+    <div style="text-align: right; margin-top: 2rem;">
+        <a href="{% url 'interactionapp:conversation-create' %}" class="btn btn-primary">
+            Start a New Conversation
+        </a>
+    </div>
+</div>
+{% endblock content %}

@@ -28,13 +28,24 @@
         </li>
         {% endif %}
 
-        <!-- Task -->
+        <!-- Write REVISE HERE-->
+        {% if user.is_authenticated %}
         <li class="sidebar-item">
-            <a href="#" class="sidebar-link">
-                <i class="lni lni-agenda"></i>
-                <span>Task</span>
+            <a href="{% url 'interactionapp:conversations' %}" class="sidebar-link">
+                <i class="lni lni-pencil"></i>
+                <span>My Writing</span>
             </a>
         </li>
+        {% else %}
+        <li class="sidebar-item">
+            <!-- If not logged in, go to the landing page -->
+            <a href="{% url 'accountapp:login' %}" class="sidebar-link">
+                <i class="lni lni-pencil"></i>
+                <span>My Writing</span>
+            </a>
+        </li>
+        {% endif %}        
+
         
         <!-- Collapse:Auth -->
         <li class="sidebar-item">
@@ -78,13 +89,15 @@
             </ul>
         </li>
 
-        <!-- Notification -->
+        <!-- Resource -->
         <li class="sidebar-item">
             <a href="#" class="sidebar-link">
                 <i class="lni lni-popup"></i>
                 <span>Resource</span>
             </a>
         </li>
+
+        <!-- About -->
         <li class="sidebar-item">
             <a href="#" class="sidebar-link">
                 <i class="lni lni-users"></i> 

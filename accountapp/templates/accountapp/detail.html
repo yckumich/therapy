@@ -3,14 +3,7 @@
 {% block content %}
     <div style="max-width:500px; margin: 4rem auto; text-align:center">
         <div>
-
-            <span>HELLO 2</span>
-                {% if target_user == user %}
-                <span>HELLO 3</span>
-  
-                {% endif %}
             {% if target_user == user %}         
-            <span>HELLO 4</span>           
                 <a href="{% url 'accountapp:update' pk=user.pk %}">
                     <p>
                         Change Password

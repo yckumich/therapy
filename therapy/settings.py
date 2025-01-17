@@ -52,6 +52,8 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'django_bootstrap5', 
     'accountapp',
+    'interactionapp',
+    
 
 ]
 

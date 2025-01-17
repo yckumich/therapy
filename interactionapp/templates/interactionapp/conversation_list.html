@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+
+{% block content %}
+<!-- Use a full‑width container with a fixed width (100%) -->
+<div class="container-fluid my-4" style="width:100%; margin:auto;">
+  <div class="row">
+    
+    <!-- Conversation List Panel (Left) -->
+    <div class="col-md-3 ps-2 pe-2">
+      <!-- Center the header text -->
+      <h4 class="text-center mb-3">Your Conversations</h4>
+      <!-- Scrollable conversation list area -->
+      <div style="height: 68vh; overflow-y: auto;">
+        {% if conversation_list %}
+          {% for conv in conversation_list %}
+            <!-- 
+                Set card width to 90%, add a 5% left margin (to center within sidebar) 
+                and remove right margin.
+            -->
+              <div class="card mb-3 {% if selected_conversation and conv.pk == selected_conversation.pk %}bg-conv-card-selected{% endif %}"
+                  style="width: 90%; margin-left:5%; margin-right:0;">
+                <div class="card-body">
+                  <!-- Conversation Title -->
+                  <h5 class="card-title mt-2" style="margin-bottom: 0.5rem;">
+                    <a href="?selected={{ conv.pk }}" class="stretched-link text-decoration-none text-dark">
+                      {{ conv.topic }}
+                    </a>
+                  </h5>
+                  <!-- Padding divider to equalize spacing -->
+                  <!-- <hr style="margin-top: 0.5rem; margin-bottom: 0.5rem;"> -->
+                  <!-- Display Created At and Total Duration -->
+                  <div class="d-flex justify-content-between">
+                    <span class="text-muted" style="font-size: 0.9rem;">
+                      Created: {{ conv.created_at|date:"M d, h:iA" }}
+                    </span>
+                    <span class="text-muted" style="font-size: 0.9rem;">
+                      {% if conv.total_duration %}
+                        Total Duration: {{ conv.total_duration }} minutes
+                      {% else %}
+                        Session not created
+                      {% endif %}
+                    </span>
+                  </div>
+                </div>
+              </div>
+          {% endfor %}
+        {% else %}
+          <!-- Center the "no conversations" message -->
+          <p class="text-muted text-center">You have no conversations yet.</p>
+        {% endif %}
+      </div>
+      <!-- Center the "Start a New Conversation" button -->
+      <div class="mt-3 text-center">
+        <a href="{% url 'interactionapp:conversation-create' %}" class="btn btn-primary custom-button">Start a New Conversation</a>
+      </div>
+    </div>
+
+    <!-- Session Details Panel (Right) -->
+    <div class="col-md-9 ps-3 pe-3">
+      {% if selected_conversation %}
+        <div class="d-flex flex-column align-items-center text-center">
+          <h4>{{ selected_conversation.topic }}</h4>
+          <p>{{ selected_conversation.description }}</p>
+        </div>
+        
+        <!-- Scrollable sessions list area -->
+        <div style="max-height: 60vh; overflow-y: auto;">
+          {% if session_list %}
+            <table class="table table-striped">
+              <thead>
+                <tr>
+                  <th class="text-center">Session #</th>
+                  <th class="text-center">Start Time</th>
+                  <th class="text-center">Duration</th>
+                  <th class="text-center">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for session in session_list %}
+                <tr>
+                  <td class="text-center">{{ forloop.counter }}</td>
+                  <td class="text-center">{{ session.start_time|date:"M d, Y h:i A" }}</td>
+                  <td class="text-center">{{ session.duration }}</td>
+                  <td class="text-center">
+                    <a href="" class="btn btn-sm btn-outline-secondary">Review</a>
+                    <a href="" class="btn btn-sm btn-outline-secondary">Summary</a>
+                    <a href="" class="btn btn-sm btn-outline-primary">Continue</a>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          {% else %}
+            <!-- Center "No sessions" message -->
+            <div class="d-flex align-items-center justify-content-center" style="height: 60vh;">
+              <p style="font-size: 32px; color: lightgrey; margin: 0;">No sessions yet for this conversation.</p>
+            </div>
+          {% endif %}
+      </div>
+      <!-- Center the "Start a New Session" button -->
+      <div class="mt-3 text-center">
+        <a href="" class="btn btn-primary custom-button">Start a New Session</a>
+        <a href="{% url 'interactionapp:conversation-detail' pk=selected_conversation.pk %}" class="btn btn-primary custom-button">Conversation Detail</a>
+      </div>
+      {% else %}
+        <!-- Center the "Select a conversation" message -->
+        <div class="d-flex align-items-center justify-content-center" style="height: 60vh;">
+          <p style="font-size: 32px; color: lightgrey; margin: 0;">Select a conversation to view its session details.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock content %}

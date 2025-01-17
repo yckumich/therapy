@@ -180,3 +180,9 @@ a.sidebar-link:hover {
     transform: rotate(45deg);
     transition: all .2s ease-out;
 }
+
+
+/* CONVERSATION LIST */
+.bg-conv-card-selected {
+    background-color: #fff7b1;
+}
