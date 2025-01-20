@@ -1,17 +1,18 @@
 from django.urls import path, include 
-from interactionapp.views import *
 from .views import (
     ConversationCreateView,
     ConversationListView,
     ConversationDetailView,
     ConversationUpdateView,
     ConversationDeleteView,
-    SessionCreateView,
+    SessionStartView,
+    chat_session_view,
 )
 
-
 app_name = 'interactionapp'
+
 urlpatterns = [
+    #Conversation URL
     path(
         route='conversations/', 
         view=ConversationListView.as_view(), 
@@ -37,4 +38,20 @@ urlpatterns = [
         view=ConversationDeleteView.as_view(), 
         name='conversation-delete'
     ),
+
+    #Session URL
+    path(
+        route='sessions/start/', 
+        view=SessionStartView.as_view(), 
+        name='session-start'
+    ),
+
+    #Chat URL
+    path(
+        route='sessions/chat/<int:session_pk>/', 
+        view=chat_session_view,
+        name='chat'
+    ),
+
+
 ]

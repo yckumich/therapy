@@ -100,7 +100,7 @@
       </div>
       <!-- Center the "Start a New Session" button -->
       <div class="mt-3 text-center">
-        <a href="" class="btn btn-primary custom-button">Start a New Session</a>
+        <a href="{% url 'interactionapp:session-start' %}?conversation_id={{ selected_conversation.pk }}" class="btn btn-primary custom-button">Start a New Session</a>
         <a href="{% url 'interactionapp:conversation-detail' pk=selected_conversation.pk %}" class="btn btn-primary custom-button">Conversation Detail</a>
       </div>
       {% else %}

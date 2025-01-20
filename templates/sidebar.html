@@ -1,9 +1,7 @@
-<aside id="sidebar">
-
+<aside id="sidebar" class="expand">
     <div class="d-flex">
         <button class="toggle-btn" type="button">
             <i class="lni lni-grid-alt"></i> 
-            
         </button>
         <div class="sidebar-logo">
             <a href="#">Therapy</a>
@@ -13,7 +11,7 @@
     <ul class="sidebar-nav">
         <!-- Home -->
         <li class="sidebar-item">
-            <a href="{% url 'accountapp:landing'%}" class="sidebar-link">
+            <a href="{% url 'accountapp:landing' %}" class="sidebar-link" data-tooltip="Home">
                 <i class="lni lni-home"></i>
                 <span>Home</span>
             </a>
@@ -21,36 +19,34 @@
         <!-- Profile -->
         {% if user.is_authenticated %}
         <li class="sidebar-item">
-            <a href="{% url 'accountapp:detail' pk=user.pk %}" class="sidebar-link">
+            <a href="{% url 'accountapp:detail' pk=user.pk %}" class="sidebar-link" data-tooltip="Profile">
                 <i class="lni lni-user"></i>
                 <span>Profile</span>
             </a>
         </li>
         {% endif %}
 
-        <!-- Write REVISE HERE-->
+        <!-- My Writing -->
         {% if user.is_authenticated %}
         <li class="sidebar-item">
-            <a href="{% url 'interactionapp:conversations' %}" class="sidebar-link">
+            <a href="{% url 'interactionapp:conversations' %}" class="sidebar-link" data-tooltip="My Writing">
                 <i class="lni lni-pencil"></i>
                 <span>My Writing</span>
             </a>
         </li>
         {% else %}
         <li class="sidebar-item">
-            <!-- If not logged in, go to the landing page -->
-            <a href="{% url 'accountapp:login' %}" class="sidebar-link">
+            <a href="{% url 'accountapp:login' %}" class="sidebar-link" data-tooltip="My Writing">
                 <i class="lni lni-pencil"></i>
                 <span>My Writing</span>
             </a>
         </li>
         {% endif %}        
 
-        
-        <!-- Collapse:Auth -->
-        <li class="sidebar-item">
+        <!-- Collapse: Auth -->
+        <!-- <li class="sidebar-item">
             <a href="#" class="sidebar-link collapsed has-dropdown" data-bs-toggle="collapse"
-                data-bs-target="#auth" aria-expanded="false" aria-controls="auth">
+               data-bs-target="#auth" aria-expanded="false" aria-controls="auth" data-tooltip="Auth">
                 <i class="lni lni-protection"></i>
                 <span>Auth</span>
             </a>
@@ -62,19 +58,19 @@
                     <a href="#" class="sidebar-link">Register</a>
                 </li>
             </ul>
-        </li>
+        </li> -->
 
-        <!-- Collapse:Multi Level -->
-        <li class="sidebar-item">
+        <!-- Collapse: Multi Level -->
+        <!-- <li class="sidebar-item">
             <a href="#" class="sidebar-link collapsed has-dropdown" data-bs-toggle="collapse"
-                data-bs-target="#multi" aria-expanded="false" aria-controls="multi">
+               data-bs-target="#multi" aria-expanded="false" aria-controls="multi" data-tooltip="Multi Level">
                 <i class="lni lni-layout"></i>
                 <span>Multi Level</span>
             </a>
             <ul id="multi" class="sidebar-dropdown list-unstyled collapse" data-bs-parent="#sidebar">
                 <li class="sidebar-item">
                     <a href="#" class="sidebar-link collapsed" data-bs-toggle="collapse"
-                        data-bs-target="#multi-two" aria-expanded="false" aria-controls="multi-two">
+                       data-bs-target="#multi-two" aria-expanded="false" aria-controls="multi-two">
                         Two Links
                     </a>
                     <ul id="multi-two" class="sidebar-dropdown list-unstyled collapse">
@@ -87,11 +83,11 @@
                     </ul>
                 </li>
             </ul>
-        </li>
+        </li> -->
 
         <!-- Resource -->
         <li class="sidebar-item">
-            <a href="#" class="sidebar-link">
+            <a href="#" class="sidebar-link" data-tooltip="Resource">
                 <i class="lni lni-popup"></i>
                 <span>Resource</span>
             </a>
@@ -99,7 +95,7 @@
 
         <!-- About -->
         <li class="sidebar-item">
-            <a href="#" class="sidebar-link">
+            <a href="#" class="sidebar-link" data-tooltip="About">
                 <i class="lni lni-users"></i> 
                 <span>About</span>
             </a>
@@ -109,7 +105,7 @@
     <!-- Logout -->
     {% if not user.is_authenticated %}
     <div class="sidebar-footer">
-        <a href="{% url 'accountapp:login' %}" class="sidebar-link">
+        <a href="{% url 'accountapp:login' %}" class="sidebar-link" data-tooltip="Login">
             <i class="lni lni-enter"></i>
             <span>Login</span>
         </a>

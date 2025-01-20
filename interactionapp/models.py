@@ -33,6 +33,12 @@ class Session(models.Model):
     summary_notes = models.TextField(blank=True, null=True)
     is_active = models.BooleanField(default=True)
 
+    #Four pre/post questions
+    q_pre_life_satisfaction = models.IntegerField(blank=True, null=True)
+    q_pre_stress_level = models.IntegerField(blank=True, null=True)
+    q_pos_sess_personal = models.IntegerField(blank=True, null=True)
+    q_pos_sess_meaning = models.IntegerField(blank=True, null=True)
+    
     def __str__(self):
         return f"Session(id={self.id}, conv={self.conversation.id})"
 
@@ -41,6 +47,7 @@ class ChatMessage(models.Model):
     sender = models.CharField(max_length=50, choices=[('user','User'), ('chatbot','Chatbot')])
     message_text = models.TextField()
     timestamp = models.DateTimeField(auto_now_add=True)
+    is_initial = models.BooleanField(default=False)
 
     def __str__(self):
         return f"{self.sender} Message in Session({self.session.id})"

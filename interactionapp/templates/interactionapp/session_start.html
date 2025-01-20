@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+
+{% block content %}
+<div>
+    <div class="container my-4" style="max-width: 800px; margin: auto; text-align: left;">
+
+        <h1 style="font-size: 2.5rem; text-align: center;">Welcome!</h1>
+        <p style="font-size: 1rem; text-align: center; margin-bottom: 3rem;">Estimated Time: 15 minutes</p>
+
+        <p>We are exploring how significant events impact people's lives and experiences. We would love to hear your thoughts and gain your perspective on how such events have influenced different aspects of your life.</p>
+
+        <p>In this study, you will share your experiences, thoughts, and feelings through an interview conducted using a computer-based tool we have developed. This research project is led by a collaborative team of experts in psychology, computer science, and related fields.</p>
+
+        <p>Your responses will be kept completely confidential. Since the interview is conducted through a computer program, we hope this setting encourages you to share openly and honestly. This interview is designed to help us better understand your unique reactions to these experiences. By participating, you may also gain personal insights as you reflect on your responses.</p>
+
+        <p>Your participation will contribute to improving interviewing methods, ultimately helping us support individuals who may be in distress. By clicking the "Submit" button below, you agree to take part in this study. We sincerely thank you for your time and effort in helping us with this research.</p>
+
+        <p>When you are ready to begin, please answer the two questions below and click the "Start Session" button. Thank you again for your valuable participation!</p>
+    </div>
+    <div style="max-width: 800px; margin: auto; text-align: center;">
+        <!-- Pre-Session Questions -->
+        <form method="post" action="{% url 'interactionapp:session-start' %}?conversation_id={{ conversation_id }}">
+            {% csrf_token %}
+            <!-- Question 1: Life Satisfaction -->
+            <div class="mb-4">
+                <label class="form-label">
+                    <strong>
+                        In general, how satisfied are you with your life? (1 means 'not at all' and 7 means 'very much')
+                    </strong>
+                </label>   
+                <div>
+                    {% for i in "1234567"|make_list %}
+                    <label class="me-2">
+                        <input type="radio" name="life_satisfaction" value="{{ i }}" required> {{ i }}
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+            <!-- Question 2: Stress Level -->
+            <div class="mb-4">
+                <label class="form-label">
+                    <strong>
+                        How stressed are you feeling right now? (1 means 'not at all' and 7 means 'very much')
+                    </strong>
+                </label>
+                <div>
+                    {% for i in "1234567"|make_list %}
+                    <label class="me-2">
+                        <input type="radio" name="stress_level" value="{{ i }}" required> {{ i }}
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+            {% if error %}
+                <div class="alert alert-danger">{{ error }}</div>
+            {% endif %}
+            <div class="text-center">
+                <button type="submit" class="btn btn-primary">Start Session</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

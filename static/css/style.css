@@ -1,5 +1,26 @@
-
 /* HEADER */
+.whole_header {
+    font-family: 'Oswald', sans-serif;
+    /* Instead of position: relative; use flex layout */
+    display: flex;
+    align-items: center;      /* Vertically center items in the row */
+    justify-content: space-between; /* “Therapy” on the left, user links on the right */
+    margin: 0.5rem 2rem;       /* Adjust spacing to your preference */
+    text-align: left;        /* So the H1 doesn’t center itself automatically */
+}
+
+/* You can keep the styling for your custom buttons as is */
+.button-as-text {
+    border: none;
+    background: none;
+    font-family: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    padding: 0;
+}
+.button-as-text:hover {
+    text-decoration: underline;
+}
 
 
 /* FOOTER */
@@ -30,6 +51,11 @@
     background-color: #004680; /* Optional: Define hover state */
     border-color: #004680;
 }
+
+
+
+
+
 
 
 
@@ -64,12 +90,14 @@ body {
     display: flex;
 }
 
+/* MAIN CONTENT */
 .main {
     min-height: 100vh;
     width: 100%;
-    overflow: hidden;
+    overflow: auto;       /* Allow scrolling of main content */
     transition: all 0.35s ease-in-out;
     background-color: #fafbfe;
+    margin-left: 70px;    /*Leave space for collapsed sidebar */
 }
 
 #sidebar {
@@ -80,13 +108,20 @@ body {
     background-color: #00274c;
     display: flex;
     flex-direction: column;
+    position: fixed;      /* Make the sidebar fixed */
+    top: 0;
+    left: 0;
+    height: 100vh;        /* Full viewport height */
 }
 
+/* Expanded sidebar */
 #sidebar.expand {
     width: 260px;
     min-width: 260px;
 }
 
+
+/* Sidebar toggle button */
 .toggle-btn {
     background-color: transparent;
     cursor: pointer;
@@ -156,12 +191,13 @@ a.sidebar-link:hover {
     display: none;
 }
 
-#sidebar:not(.expand) .sidebar-item:hover .has-dropdown+.sidebar-dropdown {
+#sidebar:not(.expand) .sidebar-item:hover .has-dropdown + .sidebar-dropdown {
     display: block;
     max-height: 15em;
     width: 100%;
     opacity: 1;
 }
+
 
 #sidebar.expand .sidebar-link[data-bs-toggle="collapse"]::after {
     border: solid;
@@ -176,13 +212,143 @@ a.sidebar-link:hover {
     transition: all .2s ease-out;
 }
 
+
 #sidebar.expand .sidebar-link[data-bs-toggle="collapse"].collapsed::after {
     transform: rotate(45deg);
     transition: all .2s ease-out;
 }
 
 
+#sidebar:not(.expand) .sidebar-link[data-tooltip]::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    left: 80px;
+    top: 50%;
+    transform: translateY(-50%);
+    background-color: #0e2238;
+    color: #FFF;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.9rem;
+    border-radius: 3px;
+    white-space: nowrap;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease-in-out;
+    z-index: 1001;
+}
+
+#sidebar:not(.expand) .sidebar-link:hover[data-tooltip]::after {
+    opacity: 1;
+    visibility: visible;
+}
+
+
+/* Adjust main margin when sidebar is expanded */
+#sidebar.expand ~ .main {
+    margin-left: 260px;
+}
+
+
 /* CONVERSATION LIST */
 .bg-conv-card-selected {
-    background-color: #fff7b1;
+    background-color: #3a92d586;
+}
+
+/* CHATTING */
+.chat-container {
+    width: 85%;              /* 80% of the full width */
+    height: 77vh;                 /* Use full viewport height */
+    margin: 0 auto;          /* Centers the container horizontally */
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;     /* Centers children on the cross-axis (vertical stacking) */
+    background-color: #f8f9fa00;  /* Transparent background (if desired) */
+}
+
+/* Messages box: occupies available vertical space, has its own scrollbar */
+.messages-box {
+    width: 100%;
+    flex: 1;
+    overflow-y: auto;
+    padding-bottom: 1rem;
+    /* Ensures the chat area's scrollbar is independent */
+}
+
+/* Messages list styling: vertical column with no extra spacing */
+.messages-list {
+    width: 100%;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Each individual message item */
+.message {
+    list-style: none;
+}
+
+/* Message bubble styling: rounded corners and limited width */
+.message-text {
+    max-width: 100%;
+    word-wrap: break-word;
+    /* white-space: pre-wrap;   Preserve spaces and wrap as needed */
+}
+
+.received {
+    width: 80%;               /* 80% of the available width of the chat container */
+    align-self: flex-start;   /* Sticks to the left */
+    margin-bottom: 1rem;      /* 2rem bottom margin */
+    margin-top: 1rem;         /* 2rem bottom margin */
+    padding: 1rem;            /* Optional: internal padding for better appearance */
+    border-radius: 10px;
+    background-color: #faf3ab00; /* Light blue background (uncomment or adjust as needed) */
+    /* Removed margin-left to be flush to the left */
+}
+
+.sent {
+    max-width: 65%;           /* The bubble can be at most 50% of the available width */
+    width: auto;              /* Let the content determine the width */
+    align-self: flex-end;     /* Aligns to the right */
+    margin-bottom: 1rem;      /* 1rem bottom margin */
+    padding: 0.5rem 1rem;     /* Internal padding for neat spacing */
+    border-radius: 10px;
+    background-color: #fefaad;  /* Light grey background */
+    display: inline-block;        /* Shrinks-to-fit its content */
+}
+
+.message-form{
+    display: flex;               /* Place children side-by-side */
+    width: 100%;                  /* The form takes 90% of the maximum width */
+    margin: 0 auto 0;         /* Center horizontally (auto left/right) with some top margin */
+    align-items: center;         /* Vertically center the textarea and button */
+    gap: 0;   
+}
+
+/* The text area for entering messages */
+.message-input {
+    flex: 1;                     /* Expand to fill available space */
+    padding: 0.5rem;             /* Internal spacing for good readability */
+    font-size: 1rem;             /* Font size for user comfort */
+    border: 1px solid #ccc;      /* A light border */
+    border-radius: 4px 0 0 4px;   /* Rounded left corners; no rounding on the right side to blend with the button */
+    resize: vertical;            /* Allow vertical resizing if needed */
+}
+
+/* The submit button container */
+.message-submit {
+    background: none;            /* Remove default button background */
+    border: 0 solid #cccccc00;      /* Match the text area's border */
+    border-left: none;           /* Seamlessly combine with the text area */
+    cursor: pointer;             /* Pointer indicates clickable button */
+    border-radius: 0 4px 4px 0;    /* Rounded right corners */
+    padding: 0 0.5rem;           /* Some horizontal padding */
+    display: flex;               /* Use Flexbox so we can align the image properly */
+    align-items: center;         /* Center the icon vertically */
+}
+/* The submit icon (the image inside the button) */
+.submit-icon {
+    width: 2rem;               /* Adjust size as needed */
+    height: 2rem;
 }
