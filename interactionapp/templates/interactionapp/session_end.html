@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+
+{% block content %}
+<div>
+    <div class="container my-4" style="max-width: 800px; margin: auto; text-align: left;">
+
+        <h1 style="font-size: 2.5rem; text-align: center;">Thank you!</h1>
+        <p style="font-size: 1rem; text-align: center; margin-bottom: 3rem;">Estimated Time: 15 minutes</p>
+
+        <p>Thank you for sharing your thoughts today. Before we provide you with feedback on your session, can you please answer this brief survey?.</p>
+    </div>
+    <div style="max-width: 800px; margin: auto; text-align: center;">
+        <!-- Pos-Session Questions -->
+        <form method="post" action="{% url 'interactionapp:session-end' %}?session_id={{ session.pk }}">
+            {% csrf_token %}
+            <!-- Question 1: Session Personal -->
+            <div class="mb-4">
+                <label class="form-label">
+                    <strong>
+                        Question: Overall how personal was the interview to you? (1 means 'not at all' and 7 means 'very much')
+                    </strong>
+                </label>   
+                <div>
+                    {% for i in "1234567"|make_list %}
+                    <label class="me-2">
+                        <input type="radio" name="post_sess_personal" value="{{ i }}" required> {{ i }}
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+            <!-- Question 2: Session meaningful -->
+            <div class="mb-4">
+                <label class="form-label">
+                    <strong>
+                        Question: How valuable and meaningful was the interview to you? (1 means 'not at all' and 7 means 'very much')
+                    </strong>
+                </label>
+                <div>
+                    {% for i in "1234567"|make_list %}
+                    <label class="me-2">
+                        <input type="radio" name="post_sess_meaning" value="{{ i }}" required> {{ i }}
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+            <!-- Question 3: Post Stress Level -->
+            <div class="mb-4">
+                <label class="form-label">
+                    <strong>
+                        Question: How stressed are you feeling right now? (1 means 'not at all' and 7 means 'very much')                    </strong>
+                </label>
+                <div>
+                    {% for i in "1234567"|make_list %}
+                    <label class="me-2">
+                        <input type="radio" name="post_stress_level" value="{{ i }}" required> {{ i }}
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+            {% if error %}
+                <div class="alert alert-danger">{{ error }}</div>
+            {% endif %}
+            <div class="text-center">
+                <button type="submit" class="btn btn-primary">Exit Session</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -13,6 +13,9 @@ body, html {
 <div class="chat-container">
     <!-- Chat Messages Area -->
     <div class="messages-box" id="messages-box">
+        {% if not finish_session %}
+            HAHA
+        {% endif %}
         <ul class="messages-list" id="messages-list">
             <!-- Initial Chatbot Message -->
             <li class="message received">
@@ -33,9 +36,6 @@ body, html {
                 {% if chat.sender == 'user' %}
                     <li class="message sent">
                         <div class="message-text">
-                            <!-- <div class="message-sender">
-                                <span class="sender-bubble sender-user">You</span>
-                            </div> -->
                             <div class="message-content">
                                 {{ chat.message_text }}
                             </div>
@@ -44,9 +44,6 @@ body, html {
                 {% elif chat.sender == 'chatbot' %}
                     <li class="message received">
                         <div class="message-text">
-                            <!-- <div class="message-sender">
-                                <span class="sender-bubble sender-chatbot">AI Chatbot</span>
-                            </div> -->
                             <div class="message-content">
                                 {{ chat.message_text }}
                             </div>
@@ -57,12 +54,194 @@ body, html {
         </ul>
     </div>
     <!-- New Message Form: Text area and Submit button side-by-side -->
+    {% if finish_session %}
+        <div class="text-center">
+            <button type="submit" class="btn btn-primary">End Session</button>
+        </div>
+    {% else %}
     <form class="message-form" id="message-form">
         {% csrf_token %}
         <textarea class="message-input" id="message-input" placeholder="Type your message..." rows="3"></textarea>
-        <button type="submit" class="message-submit">
+        <button type="submit" class="message-submit" id="message-submit">
             <img src="{% static 'images/submit_arrow.png' %}" alt="Send" class="submit-icon">
         </button>
     </form>
+    {% endif %}
 </div>
+
+
+
+
+<script>
+// ensure the JavaScript code runs only after the DOM is ready to be manipulated
+document.addEventListener('DOMContentLoaded', function() {
+
+    // Select the textarea and the submit button.
+    const messageInput = document.getElementById('message-input');
+    const sendButton = document.getElementById('message-submit');  // our button with submit icon
+    const messagesList = document.getElementById('messages-list');  // The <ul> element containing messages.
+    const messagesBox = document.getElementById('messages-box');
+    const messageForm = document.getElementById('message-form');      // The form for sending messages.
+
+    // Function to update the state of the send button.
+    function updateSendButtonState() {
+        // Disable if the trimmed value is empty, enable otherwise.
+        // disabled property is a built‑in Boolean attribute that makes the element un-interactable
+        sendButton.disabled = messageInput.value.trim() === "";
+        // (Optionally, you can add style changes here or use CSS :disabled rules.)
+    }
+    
+    // Initialize the button state.
+    updateSendButtonState();
+    
+    // Listen for input changes.
+    messageInput.addEventListener('input', updateSendButtonState);
+
+    // Function AppendMessage
+    function appendMessage(text, cssClass){
+        // 1. create a new <li> element.
+        const li = document.createElement('li');
+
+        // 2. add Css classes
+        li.classList.add('message', cssClass);
+
+        // 3. set the inner HTML
+        li.innerHTML = `
+            <div class="message-text">
+                <div class="message-content">
+                    ${text}
+                </div>
+            </div>
+            `;
+
+        messagesList.appendChild(li);
+
+        // 5. Scroll the messages box to the bottom so the new message is visible.
+        messagesBox.scrollTop = messagesBox.scrollHeight;
+    }
+
+    //Thinking animation: create a temporary <li> element for the typing indicator
+    function startThinkingAnimation(){
+
+        const loadingMessage = document.createElement('li');
+        loadingMessage.classList.add('message', 'received');
+        loadingMessage.innerHTML = `
+            <div class="message-text">
+                <div class="message-content" id="typing-indicator"></div>
+            </div>
+            `;
+        
+        messagesList.appendChild(loadingMessage);
+        messagesBox.scrollTop = messagesBox.scrollHeight;
+
+        // Capture the starting time to enforce a minimum animation duration of 4 seconds.
+        let maxDotCount = 11;
+        let dotCount = 0;
+
+        // setInterval() is a built-in JavaScript function 
+        // It is available as part of the browser’s JavaScript API (attached to the window object).
+        // It repeatedly executes a function at specified intervals (in milliseconds).
+        // intervalId is  interval identifier
+        const intervalId = setInterval(() => {
+            dotCount++;
+            // Update the content of the typing indicator with the current dots.
+            document.getElementById('typing-indicator').textContent = '.'.repeat(dotCount);
+            // If 28 seconds (7 cycles) have passed without a response:
+            if (dotCount >= maxDotCount){
+                // Another built‑in function that stops a repeating action set up by
+                // it cancels further execution of the repeating function.
+                clearInterval(intervalId);
+                // Remove the typing indicator.
+                messagesList.removeChild(loadingMessage);
+            }
+        }, 500);
+    }
+
+    function typingAnimation(message_text){
+        const li = document.createElement('li')
+        li.classList.add('message', 'received');
+        li.innerHTML = `
+            <div class="message-text">
+                <div class="message-content"></div>
+            </div>
+            `;
+        messagesList.appendChild(li);
+        messagesBox.scrollTop = messagesBox.scrollHeight;
+        
+        // Get the content container where text will appear.
+        const contentElem = li.querySelector('.message-content');
+        // Split the full text into words.
+        const words = message_text.split(" ");
+        let currentWordIndex = 0;
+        // Set up an interval to append one word every 100 milliseconds.
+        const typingInterval = setInterval(() => {
+            if (currentWordIndex < words.length) {
+                // Append the next word followed by a space.
+                contentElem.innerHTML += words[currentWordIndex] + " ";
+                currentWordIndex++;
+                messagesBox.scrollTop = messagesBox.scrollHeight;
+            } else {
+                // All words have been displayed, so clear the interval.
+                clearInterval(typingInterval);
+            }
+        }, 65);
+    }
+
+    messageForm.addEventListener('submit', function(event){
+        event.preventDefault(); //stop the browser from performing a full page reload 
+        const message = messageInput.value.trim(); // Get the user's message and trim whitespace.
+        if (!message) return; // If the message is empty, do nothing.
+
+        // Append the user’s message to the chat.
+        appendMessage(message, 'sent');
+        // Clear the text area.
+        messageInput.value = '';
+        updateSendButtonState();
+
+        // Disable the input and send button while waiting for the chatbot's response.
+        messageInput.disabled = true;
+        sendButton.disabled = true;
+        startThinkingAnimation();
+
+        // Send the user's message to the server using AJAX (fetch API with JSON data).
+        fetch("{% url 'interactionapp:chat' session_pk=session.pk %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',         // Indicates the request body is JSON.
+                'X-CSRFToken': '{{ csrf_token }}',           // CSRF token for security.
+            },
+            body: JSON.stringify({'message': message})     // Convert the message to a JSON string.
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.finish_session) {
+                // Remove the message form.
+                document.getElementById('message-form').style.display = 'none';
+                // Create a finish button container.
+                const finishBtnDiv = document.createElement('div');
+                finishBtnDiv.className = "text-center";
+                finishBtnDiv.innerHTML = '<button type="button" class="btn btn-primary" id="finish-session-btn">End Session</button>';
+                // Append the finish button to the chat container.
+                document.querySelector('.chat-container').appendChild(finishBtnDiv);
+                // Attach an event listener to redirect to the session end page, passing session pk.
+                document.getElementById('finish-session-btn').addEventListener('click', function() {
+                    // Redirect to session-end with session_id as a query parameter.
+                    window.location.href = "{% url 'interactionapp:session-end' %}?session_id={{ session.pk }}";
+                });
+            } else if (data.response) {
+                typingAnimation(data.response.trim());
+                // Re-enable the text area and send button.
+                messageInput.disabled = false;
+                updateSendButtonState();
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            // On error, stop the thinking animation and re-enable input.
+            messageInput.disabled = false;
+            updateSendButtonState();
+        });
+    });
+});
+</script>
 {% endblock %}

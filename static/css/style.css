@@ -251,7 +251,7 @@ a.sidebar-link:hover {
 
 /* CONVERSATION LIST */
 .bg-conv-card-selected {
-    background-color: #3a92d586;
+    background-color: #005cb270;
 }
 
 /* CHATTING */
@@ -351,4 +351,9 @@ a.sidebar-link:hover {
 .submit-icon {
     width: 2rem;               /* Adjust size as needed */
     height: 2rem;
+}
+
+.message-submit:disabled {
+    opacity: 0.5;   /* Make the button look greyed out */
+    cursor: not-allowed; /* Change the cursor to indicate it's disabled */
 }

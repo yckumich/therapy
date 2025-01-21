@@ -6,6 +6,7 @@ from .views import (
     ConversationUpdateView,
     ConversationDeleteView,
     SessionStartView,
+    SessionEndView,
     chat_session_view,
 )
 
@@ -38,14 +39,17 @@ urlpatterns = [
         view=ConversationDeleteView.as_view(), 
         name='conversation-delete'
     ),
-
     #Session URL
     path(
         route='sessions/start/', 
         view=SessionStartView.as_view(), 
         name='session-start'
     ),
-
+    path(
+        route='sessions/end/', 
+        view=SessionEndView.as_view(), 
+        name='session-end'
+    ),
     #Chat URL
     path(
         route='sessions/chat/<int:session_pk>/', 

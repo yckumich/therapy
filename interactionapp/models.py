@@ -38,6 +38,7 @@ class Session(models.Model):
     q_pre_stress_level = models.IntegerField(blank=True, null=True)
     q_pos_sess_personal = models.IntegerField(blank=True, null=True)
     q_pos_sess_meaning = models.IntegerField(blank=True, null=True)
+    q_pos_stress_level = models.IntegerField(blank=True, null=True)
     
     def __str__(self):
         return f"Session(id={self.id}, conv={self.conversation.id})"
@@ -48,6 +49,7 @@ class ChatMessage(models.Model):
     message_text = models.TextField()
     timestamp = models.DateTimeField(auto_now_add=True)
     is_initial = models.BooleanField(default=False)
+    is_termination_candidate = models.BooleanField(default=False)
 
     def __str__(self):
         return f"{self.sender} Message in Session({self.session.id})"
