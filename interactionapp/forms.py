@@ -13,7 +13,7 @@ class ConversationCreationForm(forms.ModelForm):
             'description': forms.Textarea(attrs={
                 'class': 'form-control',
                 'rows': 7,
-                'placeholder': 'Briefly describe the purpose or goal of this conversation...'
+                'placeholder': "A brief explanation about why you're creating this conversation. This could include your goals, concerns, or any helpful context...",
             })
         }
 
@@ -29,6 +29,6 @@ class ConversationUpdateForm(forms.ModelForm):
             'description': forms.Textarea(attrs={
                 'class': 'form-control',
                 'rows': 7,
-                'placeholder': 'Briefly describe the purpose or goal of this conversation...'
+                'placeholder': "A brief explanation about why you're creating this conversation. This could include your goals, concerns, or any helpful context...",
             })
         }

@@ -13,9 +13,6 @@ body, html {
 <div class="chat-container">
     <!-- Chat Messages Area -->
     <div class="messages-box" id="messages-box">
-        {% if not finish_session %}
-            HAHA
-        {% endif %}
         <ul class="messages-list" id="messages-list">
             <!-- Initial Chatbot Message -->
             <li class="message received">
@@ -156,7 +153,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         }, 500);
     }
-
+    // Typing animation
     function typingAnimation(message_text){
         const li = document.createElement('li')
         li.classList.add('message', 'received');
@@ -214,29 +211,33 @@ document.addEventListener('DOMContentLoaded', function() {
         })
         .then(response => response.json())
         .then(data => {
-            if (data.finish_session) {
-                // Remove the message form.
-                document.getElementById('message-form').style.display = 'none';
-                // Create a finish button container.
-                const finishBtnDiv = document.createElement('div');
-                finishBtnDiv.className = "text-center";
-                finishBtnDiv.innerHTML = '<button type="button" class="btn btn-primary" id="finish-session-btn">End Session</button>';
-                // Append the finish button to the chat container.
-                document.querySelector('.chat-container').appendChild(finishBtnDiv);
-                // Attach an event listener to redirect to the session end page, passing session pk.
-                document.getElementById('finish-session-btn').addEventListener('click', function() {
-                    // Redirect to session-end with session_id as a query parameter.
-                    window.location.href = "{% url 'interactionapp:session-end' %}?session_id={{ session.pk }}";
-                });
-            } else if (data.response) {
-                typingAnimation(data.response.trim());
-                // Re-enable the text area and send button.
-                messageInput.disabled = false;
-                updateSendButtonState();
+            if (data.response) {
+                if (data.finish_session){
+                    // display the ending message
+                    appendMessage(data.response, 'received')
+                    // Remove the message form.
+                    document.getElementById('message-form').style.display = 'none';
+                    // Create a finish button container.
+                    const finishBtnDiv = document.createElement('div');
+                    finishBtnDiv.className = "text-center";
+                    finishBtnDiv.innerHTML = '<button type="button" class="btn btn-primary" id="finish-session-btn">End Session</button>';
+                    // Append the finish button to the chat container.
+                    document.querySelector('.chat-container').appendChild(finishBtnDiv);
+                    // Attach an event listener to redirect to the session end page, passing session pk.
+                    document.getElementById('finish-session-btn').addEventListener('click', function() {
+                        // Redirect to session-end with session_id as a query parameter.
+                        window.location.href = "{% url 'interactionapp:session-end' %}?session_id={{ session.pk }}";                    
+                    })
+                } else if (data.response) {
+                    typingAnimation(data.response.trim());
+                    // Re-enable the text area and send button.
+                    messageInput.disabled = false;
+                    updateSendButtonState();
+                }
             }
         })
         .catch(error => {
-            console.error('Error:', error);
+            appendMessage("Something went wrong. Please submit your response again. If this issue persists, please contact us through our email.", 'received');
             // On error, stop the thinking animation and re-enable input.
             messageInput.disabled = false;
             updateSendButtonState();

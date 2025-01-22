@@ -7,43 +7,58 @@
     <h1 style="font-size: 5rem;">Welcome back, {{ user.username }}!</h1>
     <p style="font-size: 2rem;">
       Ready to continue your multi-session therapy journey?
-    </p>
-    <!-- Need to update href -->
-    <div href="">
-        Go to Dashboard
-    </div>
-    <div href="">
-        Start a Session
+      <div style="text-align: center; margin-top: 5rem;">
+        <div>
+            <!-- Button to 'Create Account' -->
+            <form method="get" action="{% url 'interactionapp:conversations' %}" style="display: inline;">
+                <button
+                type="submit"
+                style="background-color: #ffffff; border: 2px solid #00274c; color: #00274c; padding: 0.5rem 1.5rem; border-radius: 5px; font-size: 1rem; margin: 0.5rem; cursor: pointer;"
+                onmouseover="this.style.backgroundColor='#fffb7a'; this.style.color='#00274c'; this.style.borderColor='#fffb7a';"
+                onmouseout="this.style.backgroundColor='#ffffff'; this.style.color='#00274c'; this.style.borderColor='#00274c';"
+                >
+                Go to writing dashboard
+            </button>
+            </form>
+            <!-- Button to 'Login' -->
+            <form method="get" action="{% url 'interactionapp:conversation-create' %}" style="display: inline;">
+                <button
+                type="submit"
+                style="background-color: #ffffff; border: 2px solid #00274c; color: #00274c; padding: 0.5rem 1.5rem; border-radius: 5px; font-size: 1rem; margin: 0.5rem; cursor: pointer;"
+                onmouseover="this.style.backgroundColor='#fffb7a'; this.style.color='#00274c'; this.style.borderColor='#fffb7a';"
+                onmouseout="this.style.backgroundColor='#ffffff'; this.style.color='#00274c'; this.style.borderColor='#00274c';"
+                >
+                Start a new conversation
+            </button>
+            </form>
+        </div>
     </div>
 
   {% else %}
     <h1 style="font-size: 58px;">Focus on Your Well-Being</h1>
-    <p>
+    <p style="font-size: 25px;">
       Our multi-session therapy platform guides you through stress & anxiety management.
     </p>
 
-    <div style="text-align: center; margin-top: 2rem;">
+    <div style="text-align: center; margin-top: 5rem;">
         <div>
             <!-- Button to 'Create Account' -->
             <form method="get" action="{% url 'accountapp:create' %}" style="display: inline;">
                 <button
                 type="submit"
                 style="background-color: #ffffff; border: 2px solid #00274c; color: #00274c; padding: 0.5rem 1.5rem; border-radius: 5px; font-size: 1rem; margin: 0.5rem; cursor: pointer;"
-                onmouseover="this.style.backgroundColor='#00274c'; this.style.color='#ffffff'; this.style.borderColor='#00274c';"
+                onmouseover="this.style.backgroundColor='#fffb7a'; this.style.color='#00274c'; this.style.borderColor='#fffb7a';"
                 onmouseout="this.style.backgroundColor='#ffffff'; this.style.color='#00274c'; this.style.borderColor='#00274c';"
                 >
                 Create Account
             </button>
             </form>
-        </div>
-
-        <div>
             <!-- Button to 'Login' -->
             <form method="get" action="{% url 'accountapp:login' %}" style="display: inline;">
                 <button
                 type="submit"
                 style="background-color: #ffffff; border: 2px solid #00274c; color: #00274c; padding: 0.5rem 1.5rem; border-radius: 5px; font-size: 1rem; margin: 0.5rem; cursor: pointer;"
-                onmouseover="this.style.backgroundColor='#00274c'; this.style.color='#ffffff'; this.style.borderColor='#00274c';"
+                onmouseover="this.style.backgroundColor='#fffb7a'; this.style.color='#00274c'; this.style.borderColor='#fffb7a';"
                 onmouseout="this.style.backgroundColor='#ffffff'; this.style.color='#00274c'; this.style.borderColor='#00274c';"
                 >
                 Login
@@ -58,7 +73,7 @@
 <div style="text-align: center; margin: 4rem auto;">
   <h1>Why Multi-Session Therapy?</h1>
   <p>
-    Our platform harnesses AI and proven therapeutic techniques to help you track progress over time.
+    [MORE TO BE ADDED]..... Our platform harnesses AI and proven therapeutic techniques to help you track progress over time..... [MORE TO BE ADDED]
   </p>
 </div>
 {% endblock %}

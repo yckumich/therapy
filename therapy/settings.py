@@ -34,15 +34,17 @@ environ.Env.read_env(
 
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = env('SECRET_KEY')
+LANGSMITH_API_KEY = env("LANGSMITH_API_KEY", default="")
+LANGSMITH_PROJECT = env("LANGSMITH_PROJECT", default="")
+LANGSMITH_ENDPOINT = env("LANGSMITH_ENDPOINT", default="")
+OPENAI_API_KEY = env("OPENAI_API_KEY", default="")
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
-
 ALLOWED_HOSTS = []
 
 
 # Application definition
-
 INSTALLED_APPS = [
     'django.contrib.admin',
     'django.contrib.auth',
@@ -53,8 +55,6 @@ INSTALLED_APPS = [
     'django_bootstrap5', 
     'accountapp',
     'interactionapp',
-    
-
 ]
 
 MIDDLEWARE = [

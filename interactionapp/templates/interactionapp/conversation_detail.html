@@ -60,34 +60,35 @@
                   <th class="text-center">Started At</th>
                   <th class="text-center">Duration</th>
                   <th class="text-center">Summary</th>
-                  <th class="text-center">Continue</th>
+                  <th class="text-center">Analysis</th>
                 </tr>
               </thead>
               <tbody>
                 {% for session in object.session_set.all %}
                 <tr>
                   <td class="text-center">Session #{{ session.id }}</td>
-                  <td class="text-center">{{ session.start_time|date:"M d, Y, g:i a" }}</td>
+                  <td class="text-center">{{ session.start_time|date:"M d, Y, g:i A" }}</td>
                   <td class="text-center">
                     {% if session.duration %}
                       {{ session.duration }} minutes
                     {% else %}
-                      <em>Not set yet</em>
+                      <em></em>
                     {% endif %}
                   </td>
                   <td class="text-center">
                     {% if session.summary_notes %}
                       <a href="#" class="btn btn-sm btn-secondary">View Summary</a>
                     {% else %}
-                      <small class="text-muted">No summary</small>
+                      <small class="text-muted">None</small>
                     {% endif %}
                   </td>
                   <td class="text-center">
-                    {% if session.is_active %}
+                    <small class="text-muted">N/A</small>
+                    <!-- {% if session.is_active %}
                       <a href="#" class="btn btn-sm btn-warning">Continue</a>
                     {% else %}
                       <small class="text-muted">Closed</small>
-                    {% endif %}
+                    {% endif %} -->
                   </td>
                 </tr>
                 {% endfor %}
@@ -96,7 +97,7 @@
           </div>
         {% else %}
           <div class="d-flex align-items-center justify-content-center" style="height: 60vh;">
-            <p style="font-size: 32px; color: lightgrey; margin: 0;">No sessions yet for this conversation.</p>
+            <p style="font-size: 32px; color: lightgrey; margin: 0;">No sessions created yet for this conversation</p>
           </div>
         {% endif %}
       </div>

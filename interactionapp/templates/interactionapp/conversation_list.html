@@ -9,10 +9,11 @@
     <!-- Conversation List Panel (Left) -->
     <div class="col-md-3 ps-2 pe-2">
       <!-- Center the header text -->
-      <h4 class="text-center mb-3">Your Conversations</h4>
+
       <!-- Scrollable conversation list area -->
       <div style="height: 68vh; overflow-y: auto;">
         {% if conversation_list %}
+        <h4 class="text-center mb-3">Your Conversations</h4>
           {% for conv in conversation_list %}
             <!-- 
                 Set card width to 90%, add a 5% left margin (to center within sidebar) 
@@ -35,8 +36,8 @@
                       Created: {{ conv.created_at|date:"M d, h:iA" }}
                     </span>
                     <span class="text-muted" style="font-size: 0.9rem;">
-                      {% if conv.total_duration %}
-                        Total Duration: {{ conv.total_duration }} minutes
+                      {% if conv.session_count %}
+                        {{ conv.session_count }} Session(s) completed
                       {% else %}
                         Session not created
                       {% endif %}
@@ -47,7 +48,11 @@
           {% endfor %}
         {% else %}
           <!-- Center the "no conversations" message -->
-          <p class="text-muted text-center">You have no conversations yet.</p>
+          <div class="d-flex align-items-center justify-content-center" style="height: 50vh;">
+            <p style="font-size: 24px; color: lightgrey; margin: 0;">
+              You have no conversations yet
+            </p>
+          </div>        
         {% endif %}
       </div>
       <!-- Center the "Start a New Conversation" button -->
@@ -72,6 +77,7 @@
                 <tr>
                   <th class="text-center">Session #</th>
                   <th class="text-center">Start Time</th>
+                  <th class="text-center">End Time</th>
                   <th class="text-center">Duration</th>
                   <th class="text-center">Actions</th>
                 </tr>
@@ -81,11 +87,16 @@
                 <tr>
                   <td class="text-center">{{ forloop.counter }}</td>
                   <td class="text-center">{{ session.start_time|date:"M d, Y h:i A" }}</td>
-                  <td class="text-center">{{ session.duration }}</td>
+                  <td class="text-center">{{ session.end_time|date:"M d, Y h:i A" }}</td>
+
+                  {% if session.duration %}
+                    <td class="text-center">{{ session.duration }} minutes</td>
+                  {% else %}
+                    <td class="text-center"> None </td>
+                  {% endif %}
                   <td class="text-center">
-                    <a href="" class="btn btn-sm btn-outline-secondary">Review</a>
-                    <a href="" class="btn btn-sm btn-outline-secondary">Summary</a>
-                    <a href="" class="btn btn-sm btn-outline-primary">Continue</a>
+                    <a href="" class="btn btn-sm btn-outline-primary">Review</a>
+                    <a href="" class="btn btn-sm btn-outline-primary">Summary</a>
                   </td>
                 </tr>
                 {% endfor %}
@@ -94,7 +105,7 @@
           {% else %}
             <!-- Center "No sessions" message -->
             <div class="d-flex align-items-center justify-content-center" style="height: 60vh;">
-              <p style="font-size: 32px; color: lightgrey; margin: 0;">No sessions yet for this conversation.</p>
+              <p style="font-size: 32px; color: lightgrey; margin: 0;">No sessions created yet for this conversation</p>
             </div>
           {% endif %}
       </div>
@@ -106,7 +117,7 @@
       {% else %}
         <!-- Center the "Select a conversation" message -->
         <div class="d-flex align-items-center justify-content-center" style="height: 60vh;">
-          <p style="font-size: 32px; color: lightgrey; margin: 0;">Select a conversation to view its session details.</p>
+          <p style="font-size: 32px; color: lightgrey; margin: 0;">Select a conversation to view its session details</p>
         </div>
       {% endif %}
     </div>
