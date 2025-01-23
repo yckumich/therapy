@@ -30,7 +30,6 @@
             {{ form.topic }}
         </div>
 
-        
         <div class="mb-3">
             <label for="id_description" class="form-label" style="font-weight: 600;">Description (optional)</label>
             <!-- 
@@ -39,7 +38,13 @@
             -->
             {{ form.description }}
         </div>
-        
+
+        <!-- Language Field -->
+        <div class="mb-3">
+            <label for="id_language" class="form-label" style="font-weight: 600;">Preferred Language</label>
+            {{ form.language }}
+        </div>
+
         <!-- Submit Button -->
         <div style="margin-top: 2rem;">
             <button type="submit" class="btn btn-primary w-100 custom-button">

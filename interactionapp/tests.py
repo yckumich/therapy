@@ -137,7 +137,7 @@ class GenerateSummaryTestCase(TestCase):
             sender="chatbot",
             message_text="I hear you. These situations can take time to resolve. Would you like to end the session?",
             timestamp=start_time_dt + timedelta(seconds=90),
-            is_termination_candidate=True
+            is_end_session_prompt=True
         )
 
         #    Turn 6: User (agrees to end)
@@ -168,7 +168,7 @@ class GenerateSummaryTestCase(TestCase):
         last_message = messages.last()
 
         self.assertTrue(first_message.is_initial)  # The very first chatbot message is_initial
-        self.assertTrue(second_to_last.is_termination_candidate)  # The second-to-last chatbot message
+        self.assertTrue(second_to_last.is_end_session_prompt)  # The second-to-last chatbot message
         self.assertIn("Yes, I think I'd like to stop", last_message.message_text)
 
         summary_response = generate_session_summary(self.session)

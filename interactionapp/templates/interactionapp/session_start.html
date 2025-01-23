@@ -20,7 +20,7 @@
     </div>
     <div style="max-width: 800px; margin: auto; text-align: center;">
         <!-- Pre-Session Questions -->
-        <form method="post" action="{% url 'interactionapp:session-start' %}?conversation_id={{ conversation_id }}">
+        <form id="start-session-form" method="post" action="{% url 'interactionapp:session-start' %}?conversation_id={{ conversation_id }}">
             {% csrf_token %}
             <!-- Question 1: Life Satisfaction -->
             <div class="mb-4">
@@ -56,9 +56,22 @@
                 <div class="alert alert-danger">{{ error }}</div>
             {% endif %}
             <div class="text-center">
-                <button type="submit" class="btn btn-primary">Start Session</button>
+                <button id="start-session-btn" type="submit" class="btn btn-primary">Start Session</button>
             </div>
         </form>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('start-session-form');
+    const startBtn = document.getElementById('start-session-btn');
+    
+    // Once the form is submitted, disable the button to avoid double clicks
+    form.addEventListener('submit', function(event) {
+        startBtn.disabled = true;
+        // Optionally, you could change the button text to "Starting..." or show a spinner
+    });
+});
+</script>
 {% endblock %}

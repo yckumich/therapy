@@ -9,8 +9,13 @@ body, html {
     padding: 0;
 }
 </style>
+<!-- Spinner Overlay (Shown on Page Load) -->
+<div id="spinner-overlay">
+    <div id="spinner-text">Welcome! Your personal therapist is entering the room...</div>
+    <div class="spinner"></div>
+</div>
 
-<div class="chat-container">
+<div class="chat-container blur-content" id="chat-container">
     <!-- Chat Messages Area -->
     <div class="messages-box" id="messages-box">
         <ul class="messages-list" id="messages-list">
@@ -72,6 +77,24 @@ body, html {
 <script>
 // ensure the JavaScript code runs only after the DOM is ready to be manipulated
 document.addEventListener('DOMContentLoaded', function() {
+
+    // 1) Show the spinner for 3 seconds. 
+    // (We've already added #spinner-overlay in HTML, so it's visible on page load.)
+    // 2) After 3 seconds, remove/hide the spinner and remove blur from main content.
+
+    setTimeout(function(){
+        // Remove the spinner overlay
+        const spinnerOverlay = document.getElementById('spinner-overlay');
+        if (spinnerOverlay) {
+            spinnerOverlay.style.display = 'none'; // or spinnerOverlay.remove() if you prefer
+        }
+
+        // Remove blur from chat container
+        const chatContainer = document.getElementById('chat-container');
+        if (chatContainer) {
+            chatContainer.classList.remove('blur-content');
+        }
+    }, 5000);
 
     // Select the textarea and the submit button.
     const messageInput = document.getElementById('message-input');
@@ -212,9 +235,8 @@ document.addEventListener('DOMContentLoaded', function() {
         .then(response => response.json())
         .then(data => {
             if (data.response) {
+                typingAnimation(data.response.trim());
                 if (data.finish_session){
-                    // display the ending message
-                    appendMessage(data.response, 'received')
                     // Remove the message form.
                     document.getElementById('message-form').style.display = 'none';
                     // Create a finish button container.
@@ -228,8 +250,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         // Redirect to session-end with session_id as a query parameter.
                         window.location.href = "{% url 'interactionapp:session-end' %}?session_id={{ session.pk }}";                    
                     })
-                } else if (data.response) {
-                    typingAnimation(data.response.trim());
+                } else {
                     // Re-enable the text area and send button.
                     messageInput.disabled = false;
                     updateSendButtonState();

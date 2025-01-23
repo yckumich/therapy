@@ -38,6 +38,8 @@ LANGSMITH_API_KEY = env("LANGSMITH_API_KEY", default="")
 LANGSMITH_PROJECT = env("LANGSMITH_PROJECT", default="")
 LANGSMITH_ENDPOINT = env("LANGSMITH_ENDPOINT", default="")
 OPENAI_API_KEY = env("OPENAI_API_KEY", default="")
+OPENAI_MODEL_NAME = env("OPENAI_MODEL_NAME", default="")
+OPENAI_MODEL_TEMP = float(env("OPENAI_MODEL_TEMP", default="0.0"))
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True

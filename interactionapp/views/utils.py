@@ -1,10 +1,43 @@
 import os
 from django.conf import settings
-from datetime import datetime
+# from datetime import datetime
+import time
+from ..models import ChatMessage, Session
 import openai
 from langchain_openai import ChatOpenAI
-from langchain.prompts import ChatPromptTemplate
 from langchain.schema import SystemMessage, HumanMessage
+import inflect
+from pydantic import BaseModel, Field
+from langchain.prompts import ChatPromptTemplate
+
+## NEXT STEP: List of important questions the chatbot must ask: parent, job, etc 
+## The response must ask the question to guide the user to answer these question. 
+## Start with the most general question. 
+## if The user seems they want to continue talking about the topic, entertain them for a bit more.
+## If not, then move onto the next question until we use all the question. 
+## Once the questions are all used, check to see if there is a topic that they are circling back
+## If there is one, go back to that topic and have a few more turns. 
+
+RESPONSE_THINKING_TIME = 5.5
+
+
+def get_llm(language):
+    return ChatOpenAI(
+        model_name=settings.OPENAI_MODEL_NAME,
+        temperature=settings.OPENAI_MODEL_TEMP, 
+        )
+
+def adjust_prompt_for_language(prompt, language):
+    """
+    Adjusts the prompt to specify the language context.
+    """
+    if ((language.lower() == "english") or language.lower().startswith('en')) :
+        return prompt  # No change needed for English
+    return f"""The user prefers to communicate in {language}.
+    All responses should be written in {language}.\n\n{prompt}"""
+
+
+#--------------------------------------------------------------------
 
 def get_session_history_as_text(session):
     """
@@ -16,31 +49,30 @@ def get_session_history_as_text(session):
     - Timestamps are in YYYY-MM-DD HH:MM:SS (24-hour) format.
     - Sender is either 'User' or 'Chatbot' (capitalized).
     - Example:
-        2025-01-01 09:15:30 - Chatbot: Hello there! How can I help you?
-        2025-01-01 09:16:10 - User: I have been feeling anxious lately.
+        Chatbot: Hello there! How can I help you?
+        User: I have been feeling anxious lately.
     """
     # Retrieve all messages for this session, oldest first
     chat_messages = session.chatmessage_set.order_by('timestamp')
 
     # Prepare lines according to the instructions
     history_lines = [
-        "FORMAT INSTRUCTIONS FOR DOWNSTREAM TASKS:",
+        "FORMAT INSTRUCTIONS:",
         "- Each line contains a single chat message.",
-        "- Line format:  <TIMESTAMP> - <SENDER>: <MESSAGE_TEXT>",
-        "- Timestamps are in YYYY-MM-DD HH:MM:SS (24-hour) format.",
-        "- Sender is either 'User' or 'Chatbot' (capitalized).",
         "ACTUAL CHAT:",        
     ]
 
     for msg in chat_messages:
-        timestamp_str = msg.timestamp.strftime('%Y-%m-%d %H:%M:%S')
+        # timestamp_str = msg.timestamp.strftime('%Y-%m-%d %H:%M:%S')
         sender_str = msg.sender.capitalize()
         # Build the line according to the desired format
-        line = f"{timestamp_str} - {sender_str}: {msg.message_text}"
+        line = f"{sender_str}: {msg.message_text}"
         history_lines.append(line)
 
     # Combine all lines into a single string with newline separators
     return "\n".join(history_lines)
+
+#--------------------------------------------------------------------
 
 def generate_session_summary(session):
     """
@@ -64,7 +96,6 @@ def generate_session_summary(session):
 
 
     # 1) Retrieve relevant conversation & session data
-    # -------------------------------------------------------------------------------------
     conversation = session.conversation
     conversation_topic = conversation.topic
     conversation_description = (
@@ -73,11 +104,9 @@ def generate_session_summary(session):
 
     # 2) Obtain the complete chat history as a formatted string
     #    from your existing utility function get_session_history_as_text.
-    # -------------------------------------------------------------------------------------
     chat_history_str = get_session_history_as_text(session)
 
     # 3) Collect essential metadata about the current session
-    # -------------------------------------------------------------------------------------
     prior_sessions_count = conversation.session_set.filter(pk__lt=session.pk).count()
     session_datetime_str = session.start_time.strftime("%Y-%m-%d %H:%M:%S") if session.start_time else "Unknown"
     duration_str = f"{session.duration} minutes" if session.duration else "Ongoing/Unknown"
@@ -86,7 +115,6 @@ def generate_session_summary(session):
     #    - It should act as an experienced therapist specializing in <conversation_topic>.
     #    - We supply the conversation’s topic, description, and the entire session chat history.
     #    - The prompt also clarifies how the final summary should be structured.
-    # -------------------------------------------------------------------------------------
     system_prompt = f"""
     You are an experienced therapist specialized in '{conversation_topic}'.
 
@@ -115,33 +143,428 @@ def generate_session_summary(session):
     Summarize the session content accurately, reflecting on the user’s statements, progress, 
     and emotional well-being, without adding information not present in the transcript.
     """
-
-    # 5) Create a LangChain ChatOpenAI object to interface with OpenAI’s ChatGPT-like models.
-    #    We can specify the model name and any hyperparameters (like temperature).
-    # -------------------------------------------------------------------------------------
-    # 
-    llm = ChatOpenAI(
-        model_name="gpt-3.5-turbo", 
-        temperature=0.7, #moderate temperature to craft empathetic and varied responses but still remain on-topic
-    )
+    language = session.conversation.language or "English"
+    system_prompt = adjust_prompt_for_language(system_prompt,language)
+    llm = get_llm(language)
 
     # 6) Prepare the message sequence. Typically:
     #    - First, a SystemMessage sets the context/instructions.
     #    - Then, a HumanMessage signals the final user request ("Generate the summary").
-    # -------------------------------------------------------------------------------------
     messages = [
         SystemMessage(content=system_prompt),
         HumanMessage(content="Generate the summary in the required format only.")
     ]
 
-    # 7) Invoke the LLM with the prepared message sequence to get the summary.
-    # -------------------------------------------------------------------------------------
+    # 7) Invoke the LLM and extract textual content.
     response = llm.invoke(messages)
-
-    # 8) Extract the textual content of the response. We strip() to remove extraneous whitespace.
-    # -------------------------------------------------------------------------------------
     session_summary = response.content.strip()
 
-    # 9) Return the LLM-generated session summary. 
-    # -------------------------------------------------------------------------------------
     return session_summary
+
+#--------------------------------------------------------------------
+
+def get_or_create_initial_message(conversation, session):
+    """
+    Determines and ensures the existence of an initial chat message for a session.
+    If an initial message already exists for this session, returns it.
+    Otherwise, uses an LLM to generate a customized greeting, 
+    then creates and returns that message.
+    """
+
+    # 1) Check if an initial ChatMessage already exists for this session.
+    existing_initial = session.chatmessage_set.filter(is_initial=True).first()
+    if existing_initial:
+        return existing_initial.message_text
+
+    # 2) Since no initial message exists yet, configure environment and LLM for generation.
+    openai.api_key = settings.OPENAI_API_KEY
+    # Enable or configure LangSmith-based tracing (optional)
+    os.environ["LANGSMITH_TRACING"] = "true"
+    os.environ["LANGSMITH_ENDPOINT"] = "https://api.smith.langchain.com"
+    os.environ["LANGSMITH_API_KEY"] = settings.LANGSMITH_API_KEY
+    os.environ["LANGSMITH_PROJECT"] = settings.LANGSMITH_PROJECT
+    os.environ["OPENAI_API_KEY"] = settings.OPENAI_API_KEY
+
+    # 3) Determine if this is the first session in the conversation or not.
+    prior_sessions = conversation.session_set.filter(pk__lt=session.pk).order_by('start_time')
+    prior_sessions_count = prior_sessions.count()
+    print("*****prior_sessions_count*****:", prior_sessions_count)
+
+    # 4) Collect data for the LLM prompt: conversation topic/description,
+    #    plus prior sessions' summary notes (with date/time) if any exist.
+    conversation_topic = conversation.topic or "General Topic"
+    conversation_description = conversation.description or "No description provided."
+    
+    # If this is the first-ever session in this conversation.
+    if prior_sessions_count == 0:
+        
+        system_prompt = f"""
+        You are an experienced therapist specialized in '{conversation_topic}'.
+
+        The user is starting their very first session on the topic:
+        - Topic: {conversation_topic}
+        - Description: {conversation_description}
+
+        Please generate a gentle, kind, and professional initial greeting 
+        to welcome the user to this session.
+        Remember to keep the tone therapeutic and supportive.
+        """
+    # If we have prior sessions, so gather their summary_notes in chronological order.
+    else:
+        inflector = inflect.engine()
+        session_summaries_str = ""
+        for idx, prior_session in enumerate(prior_sessions):
+            # Some sessions might have empty or null summary_notes, so handle gracefully
+            note = (prior_session.summary_notes.strip() 
+                    if prior_session.summary_notes 
+                    else "No summary available.")
+            # Format the date/time
+            dt_str = (prior_session.start_time.strftime("%Y-%m-%d %H:%M:%S") 
+                      if prior_session.start_time 
+                      else "Unknown DateTime")
+            session_summaries_str += f"\n {inflector.number_to_words(idx)} SESSION SUMMARY on {dt_str}:\n{note}\n"
+
+        system_prompt = f"""
+        You are an experienced therapist specialized in '{conversation_topic}'.
+
+        The user is returning for another session on the topic:
+        - Topic: {conversation_topic}
+        - Description: {conversation_description}
+
+        Here are the summary notes from all prior sessions in chronological order:
+        {session_summaries_str}
+
+        Based on this prior context, generate a gentle, kind, and professional 
+        initial greeting to welcome the user back. 
+        The tone should reflect the mood or progress indicated by previous sessions 
+        and remain empathetic and supportive.
+        """
+
+    language = session.conversation.language or "English"
+    system_prompt = adjust_prompt_for_language(system_prompt,language)
+    llm = get_llm(language)
+
+    messages = [
+        SystemMessage(content=system_prompt),
+        HumanMessage(content="Please create the welcoming message in one paragraph.")
+    ]
+
+    # 7) Invoke the LLM to get the initial message
+    response = llm.invoke(messages)
+    initial_message_text = response.content.strip()
+
+    # 8) Create a ChatMessage in the database with is_initial=True
+    new_initial = ChatMessage.objects.create(
+        session=session,
+        sender='chatbot',
+        message_text=initial_message_text,
+        is_initial=True
+    )
+
+    return new_initial.message_text
+
+#--------------------------------------------------------------------
+
+def offer_session_closure(session, user_message_str):
+    """
+    Gently checks whether the user wants to continue or end the current session,
+    responding as a professional therapist. This replaces the old session_termination_message
+    function.
+    """
+
+    # 0) Simulate or enforce a delay to mimic 'thinking time'
+    start_time = time.perf_counter()
+
+    # 1) OpenAI API Key & optional LangSmith
+    openai.api_key = settings.OPENAI_API_KEY
+    os.environ["LANGSMITH_TRACING"] = "true"
+    os.environ["LANGSMITH_ENDPOINT"] = "https://api.smith.langchain.com"
+    os.environ["LANGSMITH_API_KEY"] = settings.LANGSMITH_API_KEY
+    os.environ["LANGSMITH_PROJECT"] = settings.LANGSMITH_PROJECT
+    os.environ["OPENAI_API_KEY"] = settings.OPENAI_API_KEY
+
+    # 3) Build the system prompt referencing the user's last message
+    system_prompt = f"""
+        You are an experienced therapist having a conversation with a user.
+        The user’s most recent statement:
+        '{user_message_str}'
+        
+        Please respond with empathy, acknowledging their statement.
+        Then gently ask if they would like to continue exploring this topic 
+        or if they prefer to end the session now. 
+        Keep the tone kind, professional, and supportive.
+        """
+
+    language = session.conversation.language or "English"
+    system_prompt = adjust_prompt_for_language(system_prompt,language)
+    llm = get_llm(language)
+
+    messages = [
+        SystemMessage(content=system_prompt),
+        HumanMessage(
+            content="""Generate a response that balances empathy and a closure prompt. 
+                Acknowledge the user's most recent input and show compassion, while subtly encouraging 
+                the user to make a definitive choice about ending or continuing the chat. 
+
+                At the end of your message, guide the user to respond with a clear and definitive phrase 
+                such as 'Yes' or 'No.' Gently express the importance of clarity 
+                in their response to ensure smooth communication."""
+        ),
+
+    ]
+
+    response = llm.invoke(messages)
+    termination_text = response.content.strip()
+
+    end_time = time.perf_counter()
+    elapsed_time = end_time - start_time
+
+    if end_time - start_time < RESPONSE_THINKING_TIME:
+        time.sleep(RESPONSE_THINKING_TIME - elapsed_time)
+
+    # 4) Create and return the new ChatMessage
+    return ChatMessage.objects.create(
+        session=session,
+        sender='chatbot',
+        message_text=termination_text,
+        is_end_session_prompt=True,
+    )
+
+#--------------------------------------------------------------------
+
+class SessionEndDecision(BaseModel):
+    end_session: bool = Field(..., description="True if user wants to end, False if user wants to continue.")
+
+def determine_session_end(session: Session, chatbot_question:str, user_input: str) -> bool:
+    """
+    Uses an LLM to parse the user's response regarding session closure.
+    Returns True if the user wants to end the session, otherwise False.
+    """
+
+    openai.api_key = settings.OPENAI_API_KEY
+    os.environ["LANGSMITH_TRACING"] = "true"
+    os.environ["LANGSMITH_ENDPOINT"] = "https://api.smith.langchain.com"
+    os.environ["LANGSMITH_API_KEY"] = settings.LANGSMITH_API_KEY
+    os.environ["LANGSMITH_PROJECT"] = settings.LANGSMITH_PROJECT
+    os.environ["OPENAI_API_KEY"] = settings.OPENAI_API_KEY
+
+    print("user_input:", user_input)
+    user_input = user_input or "No"
+
+    # Prompt instructing the model to output a JSON with end_session = true or false
+    system_prompt = f"""
+    You are to classify the user's text as 'end_session: true' if they want to end, 
+    or 'end_session: false' if they want to continue.
+
+    Below shows the actual messages between the Chatbot and User.
+
+    Question Asked by Chatbot:'{chatbot_question.strip()}'
+
+    User's response: '{user_input.strip()}'
+    
+    Output must be valid JSON with the structure(This part must be in English):
+    {{
+        "end_session": <boolean>
+    }}
+    
+    Do not include any other keys or text.
+    """
+
+    language = session.conversation.language or "English"
+    system_prompt = adjust_prompt_for_language(system_prompt, language)
+    llm = get_llm(language)
+
+    prompt = [
+        SystemMessage(content=system_prompt),
+        HumanMessage(content=f"Return valid JSON only.")
+    ]
+
+    response = llm.invoke(prompt)
+    raw_json = response.content.strip()
+
+    # pydantic parse
+    try:
+        decision = SessionEndDecision.model_validate_json(raw_json)
+        print("*****decision*****: ", decision.end_session,"---",type(decision.end_session))
+        return decision.end_session
+    except Exception:
+        # If parsing fails, assume user doesn't want to end session
+        # or fallback to old approach
+        return False
+    
+#--------------------------------------------------------------------
+
+def generate_session_closing_message_obj(session):
+    """
+    Creates a final parting message once the user decides to end the session.
+    It references the current session's chat logs and 
+    the last session's summary_notes to incorporate any shift in sentiment or key themes.
+    """
+    start_time = time.perf_counter()
+
+    openai.api_key = settings.OPENAI_API_KEY
+    os.environ["LANGSMITH_TRACING"] = "true"
+    os.environ["LANGSMITH_ENDPOINT"] = "https://api.smith.langchain.com"
+    os.environ["LANGSMITH_API_KEY"] = settings.LANGSMITH_API_KEY
+    os.environ["LANGSMITH_PROJECT"] = settings.LANGSMITH_PROJECT
+    os.environ["OPENAI_API_KEY"] = settings.OPENAI_API_KEY
+
+    conversation = session.conversation
+
+    # 1) Retrieve the last session (if any) before the current one for summary_notes
+    prior_sessions = conversation.session_set.filter(pk__lt=session.pk).order_by('-start_time')
+    last_session_summary = None
+    if prior_sessions.exists():
+        last_session_summary = prior_sessions.first().summary_notes or ""
+
+    # 2) Build short chat history string for the *current* session 
+    #    (or any other context you need for the final message).
+    current_history = get_session_history_as_text(session)
+
+    # 3) Build the prompt
+    system_prompt = f"""
+        You are an experienced therapist. 
+        The user is ending this session. 
+        Please provide a final parting note that:
+        - Briefly reflects any progress or themes 
+            from the user's conversation today (see 'current_history' below).
+        - References any important changes or improvements from their last session 
+            (if 'last_session_summary' is provided).
+        - Encourages them to return if they need further support.
+        - Maintains a gentle, kind, and professional tone.
+
+        Last Session Summary (if any):
+        {last_session_summary}
+
+        Current Session Chat History:
+        {current_history}
+
+        Generate a short message (one to two paragraphs). 
+        """
+
+    language = session.conversation.language or "English"
+    system_prompt = adjust_prompt_for_language(system_prompt,language)
+    llm = get_llm(language)
+
+    messages = [
+        SystemMessage(content=system_prompt),
+        HumanMessage(content="Produce a final farewell message for the user.")
+    ]
+    response = llm.invoke(messages)
+    closing_text = response.content.strip()
+
+    _ = ChatMessage.objects.create(
+                        session=session,
+                        sender='user',
+                        message_text=closing_text,
+                        is_final=True,
+                    )
+    end_time = time.perf_counter()
+    elapsed_time = end_time - start_time
+
+    if end_time - start_time < RESPONSE_THINKING_TIME:
+        time.sleep(RESPONSE_THINKING_TIME - elapsed_time)
+
+    return closing_text
+
+#--------------------------------------------------------------------
+
+def generate_contextual_response(session, user_message_str):
+    """
+    Generates a context-aware, therapeutic chatbot response for the ongoing session.
+    1) Collects all previous session summaries in the current conversation.
+    2) Collects the current session's chat history (highest priority context).
+    3) Builds an LLM prompt instructing the model to behave as a professional therapist,
+       retaining empathetic and supportive tone.
+    4) Produces a ChatMessage object with the LLM’s response, simulating a minimum 
+       thinking time of RESPONSE_THINKING_TIME (5.5s).
+    """
+
+    # 0) Simulate "thinking time"
+    start_time = time.perf_counter()
+
+    # 1) Prepare environment and model settings for the LLM.
+    openai.api_key = settings.OPENAI_API_KEY
+    os.environ["LANGSMITH_TRACING"] = "true"
+    os.environ["LANGSMITH_ENDPOINT"] = "https://api.smith.langchain.com"
+    os.environ["LANGSMITH_API_KEY"] = settings.LANGSMITH_API_KEY
+    os.environ["LANGSMITH_PROJECT"] = settings.LANGSMITH_PROJECT
+    os.environ["OPENAI_API_KEY"] = settings.OPENAI_API_KEY
+
+    # 2) Gather summary notes from all previous sessions in the same 
+    #    conversation (excluding current).
+    conversation = session.conversation
+    prior_sessions_qs = conversation.session_set.filter(pk__lt=session.pk).order_by('start_time')
+    all_summaries_str = ""
+    for idx, prior_sess in enumerate(prior_sessions_qs, start=1):
+        summary_note = prior_sess.summary_notes.strip() if prior_sess.summary_notes else "No summary available."
+        sess_start_time_str = (prior_sess.start_time.strftime("%Y-%m-%d %H:%M:%S")
+                               if prior_sess.start_time
+                               else "Unknown DateTime")
+        all_summaries_str += f"\nSession #{idx} ({sess_start_time_str}) Summary:\n{summary_note}\n"
+
+    # 3) Gather the full chat history for the current session (the highest priority context).
+    current_session_history = get_session_history_as_text(session)
+
+    # 4) Create a system prompt instructing the LLM to respond as a 
+    #    professional therapist, referencing both historical summaries 
+    #    and current conversation.
+    conversation_topic = conversation.topic or "General Topic"
+    conversation_description = conversation.description or "No description provided."
+
+    system_prompt = f"""
+        You are an experienced therapist specialized in '{conversation_topic}'.
+
+        Below is background context from previous sessions (if any):
+        -------------------------
+        {all_summaries_str if all_summaries_str else "No prior session summaries."}
+        -------------------------
+
+        The user is continuing a session on the topic:
+        - Topic: {conversation_topic}
+        - Description: {conversation_description}
+
+        Below is the FULL chat transcript (highest priority context) for the current session so far:
+        -------------------------
+        {current_session_history}
+        -------------------------
+
+        The user's last message was: '{user_message_str}'
+
+        Please generate a gentle, kind, and professional response that:
+        1) Acknowledges the user's current statement.
+        2) Offers therapeutic insight or guidance aligned with the conversation topic.
+        3) Retains empathy and a supportive tone.
+        4) Reflects any relevant progress or details from prior sessions if useful.
+        5) Ends with an open-ended question to invite the user to share more about their thoughts, feelings, or experiences.
+
+        """
+
+    # 5) Create the LLM instance (LangChain).
+    language = session.conversation.language or "English"
+    system_prompt = adjust_prompt_for_language(system_prompt,language)
+    llm = get_llm(language)
+
+    # 6) Build the message sequence and invoke the LLM.
+    messages = [
+        SystemMessage(content=system_prompt),
+        HumanMessage(
+            content="""
+            Please generate a concise, empathetic response for a comfortable and effective 
+            therapeutic experience, and be sure to include an open-ended question at the end.
+            """)
+    ]
+    response = llm.invoke(messages)
+    response_message_str = response.content.strip()
+
+    # 7) Enforce minimum thinking time.
+    end_time = time.perf_counter()
+    elapsed_time = end_time - start_time
+    if elapsed_time < RESPONSE_THINKING_TIME:
+        time.sleep(RESPONSE_THINKING_TIME - elapsed_time)
+
+    return ChatMessage.objects.create(
+        session=session,
+        sender='chatbot',
+        message_text=response_message_str,
+    )

@@ -251,7 +251,7 @@ a.sidebar-link:hover {
 
 /* CONVERSATION LIST */
 .bg-conv-card-selected {
-    background-color: #fffb7a;
+    background-color: #fef074;
 }
 
 /* CHATTING */
@@ -356,4 +356,59 @@ a.sidebar-link:hover {
 .message-submit:disabled {
     opacity: 0.5;   /* Make the button look greyed out */
     cursor: not-allowed; /* Change the cursor to indicate it's disabled */
+}
+
+
+/* MESSAGE SPINER */
+
+/* Spinner Overlay Container */
+#spinner-overlay {
+    position: fixed; /* stays in one place even as you scroll */
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.5); /* semi-transparent black */
+    display: flex; 
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;  /* on top of everything else */
+    backdrop-filter: blur(30px); /* optional, for background blur */
+}
+
+/* The spinner */
+.spinner {
+  width: 50px;
+  height: 50px;
+  border: 5px solid #f3f3f3;
+  border-top: 5px solid #3498db; 
+  border-radius: 50%;
+  animation: spin 5s linear infinite;
+}
+
+/* The text message under the spinner */
+#spinner-text {
+  color: #fff;
+  font-size: 1.2rem;
+  margin-bottom: 15px;
+}
+
+/* The spin animation */
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+/* 
+Optionally, to blur the main content behind:
+Add a blur class. We'll remove or keep it via JS.
+We can also rely on the overlay's backdrop-filter. 
+*/
+.blur-content {
+    filter: blur(50px);
 }

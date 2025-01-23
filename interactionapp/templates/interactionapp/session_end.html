@@ -14,7 +14,7 @@
     </div>
     <div style="max-width: 800px; margin: auto; text-align: center;">
         <!-- Pos-Session Questions -->
-        <form method="post" action="{% url 'interactionapp:session-end' %}?session_id={{ session.pk }}">
+        <form id="end-session-form" method="post" action="{% url 'interactionapp:session-end' %}?session_id={{ session.pk }}">
             {% csrf_token %}
             <!-- Question 1: Session Personal -->
             <div class="mb-4">
@@ -64,9 +64,22 @@
                 <div class="alert alert-danger">{{ error }}</div>
             {% endif %}
             <div class="text-center">
-                <button type="submit" class="btn btn-primary">Exit Session</button>
+                <button id="end-session-btn" type="submit" class="btn btn-primary">Exit Session</button>
             </div>
         </form>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('end-session-form');
+    const endBtn = document.getElementById('end-session-btn');
+    
+    // Once the form is submitted, disable the button to avoid double clicks
+    form.addEventListener('submit', function(event) {
+        endBtn.disabled = true;
+        // Optionally, you could change the button text to "Starting..." or show a spinner
+    });
+});
+</script>
 {% endblock %}

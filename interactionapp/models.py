@@ -2,6 +2,17 @@ from django.db import models
 from django.contrib.auth.models import User
 from django.db.models import Sum
 from math import ceil
+import pycountry
+
+LANGUAGES = []
+for lang in pycountry.languages:
+    # Only use alpha_2 codes (like 'en', 'fr', 'de', etc.) if available
+    if hasattr(lang, 'alpha_2'):
+        LANGUAGES.append((lang.alpha_2, lang.name))
+
+# Sort by language name, so the dropdown is alphabetical
+LANGUAGES.sort(key=lambda x: x[1])
+
 
 # Create your models here.
 class Conversation(models.Model):
@@ -11,6 +22,14 @@ class Conversation(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     summary_notes = models.TextField(blank=True, null=True)
     is_active = models.BooleanField(default=True)
+
+     # New language field with a default
+    language = models.CharField(
+        max_length=10,
+        choices=LANGUAGES,
+        default='en',
+        help_text="Preferred language code"
+    )
 
     def __str__(self):
         return f"Conversation({self.topic}, user={self.user.username})"
@@ -60,7 +79,8 @@ class ChatMessage(models.Model):
     message_text = models.TextField()
     timestamp = models.DateTimeField(auto_now_add=True)
     is_initial = models.BooleanField(default=False)
-    is_termination_candidate = models.BooleanField(default=False)
+    is_end_session_prompt = models.BooleanField(default=False)
+    is_final = models.BooleanField(default=False)
 
     def __str__(self):
-        return f"{self.sender} Message in Session({self.session.id})"
+        return f"Message(id={self.id}) from {self.sender} in Session({self.session.id})"

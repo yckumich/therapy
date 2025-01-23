@@ -224,7 +224,7 @@
 #         session=session,
 #         sender='chatbot',
 #         message_text="Do you want to end the chat?",
-#         is_termination_candidate=True
+#         is_end_session_prompt=True
 #     )
 
 # def session_continuation_message(session, user_message_str):
@@ -311,7 +311,7 @@
 #                 )
 #                 # 2) check if this is a termination message
 #                 chatbot_message_list = list(session.chatmessage_set.exclude(sender='user').order_by('timestamp'))
-#                 if ((chatbot_message_list[-1].is_termination_candidate == True) and
+#                 if ((chatbot_message_list[-1].is_end_session_prompt == True) and
 #                     (is_positive_response(user_message_str))):
 #                     return JsonResponse({
 #                         'message': user_message_obj.message_text,
