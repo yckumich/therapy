@@ -16,7 +16,7 @@ def process_chat_response(session, user_message_str, chatbot_message_list):
     # Placeholder function: currently returns "Ok"
     # Replace this with actual chatbot logic or OpenAI API calls in the future
 
-    if len(chatbot_message_list) % 3 == 0:
+    if len(chatbot_message_list) % 5 == 0:
         return offer_session_closure(session, user_message_str)
     else:
         return generate_contextual_response(session, user_message_str)
