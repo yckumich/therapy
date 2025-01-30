@@ -455,7 +455,7 @@ def generate_session_closing_message_obj(session):
 
     _ = ChatMessage.objects.create(
                         session=session,
-                        sender='user',
+                        sender='chatbot',
                         message_text=closing_text,
                         is_final=True,
                     )

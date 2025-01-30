@@ -60,6 +60,10 @@ body, html {
         <div class="text-center">
             <button type="submit" class="btn btn-primary">End Session</button>
         </div>
+    {% elif session.is_active == False %}
+        <div>
+            <p style="font-size: 24px; color: lightgrey; margin-top: 1rem;">This session is completed!</p>
+        </div>
     {% else %}
     <form class="message-form" id="message-form">
         {% csrf_token %}

@@ -1,0 +1,431 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<!-- 1) CHART.JS LOADING -->
+<script src="{% static 'js/chart.bundle.min.js' %}"></script>
+
+<style>
+  .chart-container {
+    width: 100%;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+  table.comparison-table {
+    margin: 0 auto;
+    width: 80%;
+    border-collapse: collapse;
+  }
+  table.comparison-table th, 
+  table.comparison-table td {
+    border: 1px solid #ccc;
+    padding: 6px 10px;
+    text-align: center;
+  }
+</style>
+
+<!-- 2) JAVASCRIPT FOR CHARTS -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+
+    // ============= UTILITY FUNCTIONS =============
+
+    // A rainbow color palette. We'll pick from this array
+    // or cycle if we have more categories than colors.
+    const colorPalette = [
+        'rgba(255, 99, 132, 0.6)',
+        'rgba(54, 162, 235, 0.6)',
+        'rgba(255, 206, 86, 0.6)', 
+        'rgba(75, 192, 192, 0.6)', 
+        'rgba(153, 102, 255, 0.6)', 
+        'rgba(255, 159, 64, 0.6)',
+        'rgba(233, 30, 99, 0.6)', 
+        'rgba(3, 169, 244, 0.6)', 
+        'rgba(76, 175, 80, 0.6)',
+        'rgba(255, 193, 7, 0.6)', 
+        'rgba(96, 125, 139, 0.6)', 
+        'rgba(123, 31, 162, 0.6)',
+        'rgba(244, 67, 54, 0.6)', 
+        'rgba(0, 150, 136, 0.6)', 
+        'rgba(255, 87, 34, 0.6)',
+        'rgba(20, 255, 50, 0.6)',
+        'rgba(177, 52, 235, 0.6)',
+        'rgba(181, 176, 180, 0.6)',
+        'rgba(245, 191, 66, 0.6)',
+        'rgba(255, 125, 225, 0.6)',
+        'rgba(52, 52, 235, 0.6)',
+    ];
+
+    // Sort data in descending order by value, filter out zero,
+    // and produce arrays for labels & values.
+    function prepareChartData(obj) {
+        // 1) Convert {KEY:VALUE} -> an array of {key, value}
+        let arr = [];
+        for (let k in obj) {
+            if (obj.hasOwnProperty(k)) {
+                arr.push({ label: k, value: obj[k] });
+            }
+        }
+        // 2) Filter out zero
+        arr = arr.filter(item => item.value > 0);
+        // 3) Sort descending
+        arr.sort((a,b) => b.value - a.value);
+        return arr;
+    }
+
+    // Convert raw counts to percentages. Then build separate
+    // arrays for chart labels, data, and colors. We'll let
+    // Chart.js compute the sums in the tooltip, but we can
+    // do it ourselves if needed.
+    function convertToPercentage(chartData) {
+        let total = chartData.reduce((sum, item) => sum + item.value, 0);
+        if (total === 0) total = 1; // avoid division by zero
+        // Replace each item.value with percentage
+        chartData.forEach(item => {
+            item.value = (item.value / total).toFixed(3);
+        });
+    }
+
+    // Build arrays for labels, data, and color
+    function buildArrays(chartData) {
+        let labels = chartData.map(item => item.label);
+        let data = chartData.map(item => item.value);
+        let bgColors = chartData.map((item, idx) => colorPalette[idx % colorPalette.length]);
+        return { labels, data, bgColors };
+    }
+
+    // Add a custom tooltip callback to show "X% (raw)" if desired.
+    // In this example, we show the percentage with 1 decimal place.
+    const tooltipCallbacks = {
+        label: function(context) {
+            let dataValue = context.parsed;  // the percentage
+            let label = context.label || '';
+            return label + ': ' + dataValue.toFixed(1) + '%';
+        }
+    };
+
+    // ============= EXTRACT DATA FROM DJANGO CONTEXT =============
+    let emos = {{ current_analysis.emos|safe }};
+    let topics = {{ current_analysis.topics|safe }};
+    let pronouns = {{ current_analysis.pronouns|safe }};
+    let miscData = {{ current_analysis.misc_data|safe }};
+
+    // ============= EMOTIONS CHART (Excluding POSEMO/NEGEMO) =============
+    // We want to handle ANGER, ANX, SAD, JOY, FEAR, SHEHE, ...
+    // Let's consider all keys except POSEMO, NEGEMO if you like. 
+    // Or we can just rely on them if they exist. 
+    // E.g. for the purpose of demonstration, let's do all except POSEMO, NEGEMO
+    let emoSubset = {};
+    for (let k in emos) {
+        if (k !== 'POSEMO' && k !== 'NEGEMO' && emos[k] > 0) {
+            emoSubset[k] = emos[k];
+        }
+    }
+    let emoData = prepareChartData(emoSubset);
+    convertToPercentage(emoData);
+    let emoArrays = buildArrays(emoData);
+
+    // Build Emotions Chart
+    if (emoArrays.labels.length > 0) {
+        let ctxEmo = document.getElementById('emo_chart').getContext('2d');
+        new Chart(ctxEmo, {
+            type: 'pie',
+            data: {
+                labels: emoArrays.labels,
+                datasets: [{
+                    data: emoArrays.data,
+                    backgroundColor: emoArrays.bgColors,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                title: { display: true, text: 'Emotions (excluding POS/NEG)' },
+                plugins: {
+                    tooltip: {
+                        callbacks: tooltipCallbacks
+                    }
+                },
+                legend: { position: 'left' }
+            }
+        });
+    }
+
+    // ============= POSITIVE / NEGATIVE CHART =============
+    let posNegMap = {};
+    if (emos.POSEMO && emos.POSEMO > 0) posNegMap['Positive'] = emos.POSEMO;
+    if (emos.NEGEMO && emos.NEGEMO > 0) posNegMap['Negative'] = emos.NEGEMO;
+    let posNegData = prepareChartData(posNegMap);
+    convertToPercentage(posNegData);
+    let posNegArrays = buildArrays(posNegData);
+
+    if (posNegArrays.labels.length > 0) {
+        let ctxPosNeg = document.getElementById('pos_neg_chart').getContext('2d');
+        new Chart(ctxPosNeg, {
+            type: 'pie',
+            data: {
+                labels: posNegArrays.labels,
+                datasets: [{
+                    data: posNegArrays.data,
+                    backgroundColor: posNegArrays.bgColors
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                title: { display: true, text: 'Affect (POS vs NEG)' },
+                plugins: {
+                    tooltip: {
+                        callbacks: tooltipCallbacks
+                    }
+                },
+                legend: { position: 'left' }
+            }
+        });
+    }
+
+    // ============= TOPICS CHART =============
+    let topicDataArr = prepareChartData(topics);
+    convertToPercentage(topicDataArr);
+    let topicArrays = buildArrays(topicDataArr);
+
+    if (topicArrays.labels.length > 0) {
+        let ctxTopic = document.getElementById('topic_chart').getContext('2d');
+        new Chart(ctxTopic, {
+            type: 'pie',
+            data: {
+                labels: topicArrays.labels,
+                datasets: [{
+                    data: topicArrays.data,
+                    backgroundColor: topicArrays.bgColors
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                title: { display: true, text: 'Topics' },
+                plugins: {
+                    tooltip: {
+                        callbacks: tooltipCallbacks
+                    }
+                },
+                legend: { position: 'left' }
+            }
+        });
+    }
+
+    // ============= PRONOUNS CHART =============
+    // We'll include SHEHE, IPRON, etc. if >0
+    let prnMap = {};
+    for (let k in pronouns) {
+        if (pronouns[k] > 0) {
+            prnMap[k] = pronouns[k];
+        }
+    }
+    let pronDataArr = prepareChartData(prnMap);
+    convertToPercentage(pronDataArr);
+    let pronArrays = buildArrays(pronDataArr);
+
+    if (pronArrays.labels.length > 0) {
+        let ctxPron = document.getElementById('pronoun_chart').getContext('2d');
+        new Chart(ctxPron, {
+            type: 'pie',
+            data: {
+                labels: pronArrays.labels,
+                datasets: [{
+                    data: pronArrays.data,
+                    backgroundColor: pronArrays.bgColors
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                title: { display: true, text: 'Pronouns' },
+                plugins: {
+                    tooltip: {
+                        callbacks: tooltipCallbacks
+                    }
+                },
+                legend: { position: 'left' }
+            }
+        });
+    }
+});
+</script>
+
+<!-- 3) PAGE CONTENT -->
+<div style="padding: 40px 20px 20px 20px;">
+  <h2 style="text-align:center;">Session-Level Summary</h2>
+  <p style="text-align:center;">
+    Session ID: {{ current_session.id }} — Conversation ID: {{ current_session.conversation.id }}
+  </p>
+
+  {% if current_analysis.misc_data.total_words %}
+  <p style="text-align:center;">
+    In this session, you wrote <strong>{{ current_analysis.misc_data.total_words }}</strong> words 
+    across <strong>{{ current_analysis.misc_data.total_messages }}</strong> messages.
+  </p>
+  {% endif %}
+
+  <!-- Chart Row 1: Topics & Emotions -->
+  <div style="display: flex; justify-content:space-around; width:100%; min-height:300px;">
+    <div style="width:45%; height:300px;">
+      <canvas id='topic_chart'></canvas>
+    </div>
+    <div style="width:45%; height:300px;">
+      <canvas id='emo_chart'></canvas>
+    </div>
+  </div>
+
+  <!-- Chart Row 2: Positive/Negative & Pronouns -->
+  <div style="display: flex; justify-content:space-around; margin-top:2rem; width:100%; min-height:300px;">
+    <div style="width:45%; height:300px;">
+      <canvas id='pos_neg_chart'></canvas>
+    </div>
+    <div style="width:45%; height:300px;">
+      <canvas id='pronoun_chart'></canvas>
+    </div>
+  </div>
+
+  <hr style="margin: 2rem 0;" />
+
+  <!-- 4) DETAILED STATISTICAL COMPARISON -->
+  <h2 style="text-align:center;">Detailed Comparison</h2>
+
+  <p style="text-align:center;">
+    Below is a side-by-side comparison of Emotions, Topics, and Pronouns 
+    across <strong>this session</strong>, the <strong>Conversation-level</strong>, 
+    your <strong>overall user-level</strong>, and the <strong>global-level</strong>.
+    <br/>
+    Values represent the <em>average percentage</em> in each group, if available.
+  </p>
+
+  <!-- We'll build a table showing each dimension vs. conversation_aggregate, user_aggregate, global_aggregate -->
+
+<hr style="margin: 2rem 0;" />
+<h2 style="text-align:center;">Detailed Comparison</h2>
+
+<table class="comparison-table">
+    <thead>
+      <tr>
+        <th>Category</th>
+        <th>Current Session (%)</th>
+        <th>Conversation Avg</th>
+        <th>Your Avg</th>
+        <th>Global Avg</th>
+      </tr>
+    </thead>
+    <tbody>
+  
+      <!-- Emotions -->
+      {% for item in emo_data %}
+        <tr>
+          <td>{{ item.key }}</td>
+          <!-- Just show the already-calculated percentage -->
+          <td>{{ item.current_pct|floatformat:1 }}%</td>
+  
+          <!-- If you want to show the raw conversation value or percentage, 
+               you'll need to decide how your compute_aggregate_stats works.
+               If it's already a percentage, just display it. If it's raw, 
+               compute a separate 'convo_pct' in your view, or display as needed. -->
+          <td>
+            {% if item.convo_val %}
+              {{ item.convo_val|floatformat:1 }}%
+            {% else %}
+              N/A
+            {% endif %}
+          </td>
+  
+          <td>
+            {% if item.user_val %}
+              {{ item.user_val|floatformat:1 }}%
+            {% else %}
+              N/A
+            {% endif %}
+          </td>
+  
+          <td>
+            {% if item.global_val %}
+              {{ item.global_val|floatformat:1 }}%
+            {% else %}
+              N/A
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+  
+      <!-- Topics -->
+      {% for item in topic_data %}
+        <tr>
+          <td>{{ item.key }}</td>
+          <td>{{ item.current_pct|floatformat:1 }}%</td>
+          <td>
+            {% if item.convo_val %}
+              {{ item.convo_val|floatformat:1 }}%
+            {% else %}
+              N/A
+            {% endif %}
+          </td>
+          <td>
+            {% if item.user_val %}
+              {{ item.user_val|floatformat:1 }}%
+            {% else %}
+              N/A
+            {% endif %}
+          </td>
+          <td>
+            {% if item.global_val %}
+              {{ item.global_val|floatformat:1 }}%
+            {% else %}
+              N/A
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+  
+      <!-- Pronouns -->
+      {% for item in pronoun_data %}
+        <tr>
+          <td>{{ item.key }}</td>
+          <td>{{ item.current_pct|floatformat:1 }}%</td>
+          <td>
+            {% if item.convo_val %}
+              {{ item.convo_val|floatformat:1 }}%
+            {% else %}
+              N/A
+            {% endif %}
+          </td>
+          <td>
+            {% if item.user_val %}
+              {{ item.user_val|floatformat:1 }}%
+            {% else %}
+              N/A
+            {% endif %}
+          </td>
+          <td>
+            {% if item.global_val %}
+              {{ item.global_val|floatformat:1 }}%
+            {% else %}
+              N/A
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+  
+    </tbody>
+  </table>
+
+
+
+
+  <!-- 5) CONVERSATION HISTORY (IF ANY) -->
+  <h2 style="text-align:center;">Conversation History (Current Session)</h2>
+  <div style="text-align:center;">
+    <!-- If you have context variable 'session_messages' or something similar, loop them here. -->
+    <table style="margin: 0 auto;">
+      <tr><td>TODO: Show actual messages or remove if not needed.</td></tr>
+    </table>
+  </div>
+
+</div>
+{% endblock content %}

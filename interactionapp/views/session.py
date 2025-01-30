@@ -4,6 +4,7 @@ from django.views.generic import TemplateView
 from django.urls import reverse
 from django.utils import timezone
 from .utils import generate_session_summary
+from summaryapp.utils import create_or_update_session_analysis
 
 
 # ---------SESSIONS VIEWS---------
@@ -98,13 +99,7 @@ class SessionEndView(TemplateView):
             context['error'] = "Please answer all questions."
             return self.render_to_response(context)
 
-        # Save the survey responses in the Session.
-        # For demonstration, we save them as a JSON string in the summary_notes field.
-        survey_data = {
-            'post_sess_personal': post_sess_personal,
-            'post_sess_meaning': post_sess_meaning,
-            'post_stress_level': post_stress_level,
-        }
+        # Save the survey responses in the Session and create SessionAnalysis object
         session.q_pos_sess_personal = post_sess_personal
         session.q_pos_sess_meaning = post_sess_meaning
         session.q_pos_stress_level = post_stress_level
@@ -112,6 +107,8 @@ class SessionEndView(TemplateView):
         session.end_time = timezone.now()
         session.is_active = False  # Mark the session as ended.
         session.save()
+        create_or_update_session_analysis(session=session)
+
 
         # Redirect the user back to the conversation list view.
         return redirect(f"{reverse('interactionapp:conversations')}?selected={session.conversation.pk}")

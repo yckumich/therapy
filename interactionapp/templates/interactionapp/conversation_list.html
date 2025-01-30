@@ -94,10 +94,18 @@
                   {% else %}
                     <td class="text-center"> None </td>
                   {% endif %}
+                  {% if session.is_active == False %}
+                    <td class="text-center">
+                      <a href="" 
+                      class="btn btn-sm btn-outline-primary">Review</a>
+                      <a href="{% url 'summaryapp:session-summary' session.pk %}" 
+                      class="btn btn-sm btn-outline-primary">Analysis</a>
+                    </td>
+                  {% else %}
                   <td class="text-center">
-                    <a href="" class="btn btn-sm btn-outline-primary">Review</a>
-                    <a href="" class="btn btn-sm btn-outline-primary">Summary</a>
+                    <a href="{% url 'interactionapp:chat' session.pk %}" class="btn btn-sm btn-outline-warning">Continue Session</a>
                   </td>
+                  {% endif %}
                 </tr>
                 {% endfor %}
               </tbody>

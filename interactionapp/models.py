@@ -32,7 +32,7 @@ class Conversation(models.Model):
     )
 
     def __str__(self):
-        return f"Conversation({self.topic}, user={self.user.username})"
+        return f"Conversation({self.topic}, user_id={self.user.username})"
     
     @property
     def total_duration(self):
@@ -63,7 +63,7 @@ class Session(models.Model):
     q_pos_stress_level = models.IntegerField(blank=True, null=True)
     
     def __str__(self):
-        return f"Session(id={self.id}, conv={self.conversation.id})"
+        return f"Session(id={self.id}, conv={self.conversation.id}) from user_id={self.conversation.user.username}"
 
     @property
     def duration(self):
@@ -83,4 +83,4 @@ class ChatMessage(models.Model):
     is_final = models.BooleanField(default=False)
 
     def __str__(self):
-        return f"Message(id={self.id}) from {self.sender} in Session({self.session.id})"
+        return f"Message(id={self.id}) from {self.sender} in Session({self.session.id}) from user_id={self.session.conversation.user.username}"
