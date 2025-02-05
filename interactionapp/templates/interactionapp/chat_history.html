@@ -1,0 +1,43 @@
+
+  <!-- The chat container -->
+  <div class="chat-container">
+    <!-- 'X' button to close the modal (calls hideChatHistoryModal in the parent) -->
+    <button style="position: absolute; top: 10px; right: 15px; font-size: 1.3rem;
+                    background: none; border: none; cursor: pointer;"
+            onclick="hideChatHistoryModal()">
+      &times;
+    </button>
+
+    <!-- Messages Area -->
+    <div class="messages-box" id="messages-box">
+      <ul class="messages-list" id="messages-list">
+        {% for chat in chat_messages %}
+          {% if chat.sender == 'user' %}
+            <li class="message sent">
+              <div class="message-text">
+                <div class="message-content">
+                  {{ chat.message_text }}
+                </div>
+                <!-- Timestamp -->
+                <div style="font-size:0.8rem; color:grey; margin-top:0.3rem;">
+                  {{ chat.timestamp|date:"M d, Y h:i A" }}
+                </div>
+              </div>
+            </li>
+          {% else %}
+            <li>
+              <div class="message-text">
+                <div class="message-content">
+                  {{ chat.message_text }}
+                </div>
+                <div style="font-size:0.8rem; color:grey; margin-top:0.3rem;">
+                  {{ chat.timestamp|date:"M d, Y h:i A" }}
+                </div>
+              </div>
+            </li>
+          {% endif %}
+        {% endfor %}
+      </ul>
+    </div>
+
+  </div>

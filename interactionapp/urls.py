@@ -7,7 +7,7 @@ from .views.conversation import (
     ConversationDeleteView,
     )
 from .views.session import SessionStartView, SessionEndView
-from .views.chatmessage import chat_session_view
+from .views.chatmessage import chat_session_view # chat_history_view
 
 app_name = 'interactionapp'
 
@@ -55,4 +55,9 @@ urlpatterns = [
         view=chat_session_view,
         name='chat'
     ),
+    # path(
+    #     route='sessions/<int:session_pk>/history/', 
+    #     view=chat_history_view, 
+    #     name='chat-history'),
+
 ]

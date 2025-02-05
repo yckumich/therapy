@@ -1,4 +1,4 @@
-from django.shortcuts import render
+from django.shortcuts import render, get_object_or_404
 from ..models import Session, ChatMessage
 from .utils import (get_or_create_initial_message, 
                     offer_session_closure,
@@ -99,3 +99,6 @@ def chat_session_view(request, session_pk):
             'initial_message': initial_message,
             'chat_messages': chat_messages,
         })
+
+
+
