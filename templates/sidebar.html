@@ -1,10 +1,22 @@
+{% load static %}
+
 <aside id="sidebar" class="expand">
     <div class="d-flex">
         <button class="toggle-btn" type="button">
-            <i class="lni lni-grid-alt"></i> 
+            <img src="{% static 'images/umich_logo.png' %}" 
+            alt="University of Michigan" 
+            style="
+            width: 1.55rem; 
+            margin-left: 0.0rem; 
+            margin-right: 0;
+            margin-top: 1rem; 
+            text-align: center;
+            ">
         </button>
-        <div class="sidebar-logo">
-            <a href="#">Therapy</a>
+        <div class="sidebar-logo" style="margin-top: 1.5rem; margin-left: 0;">
+            <a href="#" style="font-size: 1rem;">
+                <span>University of Michigan</span>
+            </a>
         </div>
     </div>
 

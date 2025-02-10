@@ -58,6 +58,7 @@ INSTALLED_APPS = [
     'accountapp',
     'interactionapp',
     'summaryapp',
+    'infoapp',
 ]
 
 MIDDLEWARE = [

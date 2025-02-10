@@ -3,6 +3,7 @@ from interactionapp.models import ChatMessage
 from .models import SessionAnalysis
 from . import liwc 
 from django.db import models
+from interactionapp.models import Session
 
 
 def create_or_update_session_analysis(session):
@@ -115,3 +116,103 @@ def compute_aggregate_stats(analysis_qs):
 
     return avg_dict
 
+
+def get_conversation_analysis_data(conversation_id):
+    """
+    Fetch sessions within a conversation, gather each session's analysis,
+    and build a data structure that the conversation_summary page can use
+    to render multiple charts:
+      1) Emotions line charts (ANGER, ANX, SAD, POSEMO, NEGEMO, JOY, FEAR).
+      2) Topics grouped-bar (WORK, MONEY, FAMILY, ...).
+      3) Pronouns grouped-bar (I, WE, OTHER, SHEHE, IPRON).
+    """
+
+    # 1. Fetch all sessions for this conversation, sorted by start_time or ID
+    sessions_qs = Session.objects.filter(
+        conversation__id=conversation_id
+    ).order_by('start_time')  # or .order_by('id') if you prefer
+
+    # 2. Build lists to store the relevant numeric fields for each session
+    #    We'll accumulate them so your template can iterate or build charts easily.
+    #    We'll do a list of dictionaries, one dict per session.
+    sessions_data = []
+    session_index = 0  # can help with chart labeling if needed
+
+    for s in sessions_qs:
+        # Attempt to get the associated SessionAnalysis
+        if s.is_active ==False:
+            if s.analysis:
+                sa = s.analysis
+            else: 
+                sa = create_or_update_session_analysis(s)
+        else:
+            # If there's no SessionAnalysis, you can skip or fill with zeros
+            continue
+
+        session_index += 1  # e.g., session #1, #2, #3 in chronological order
+
+        # Build a dictionary with everything you might need for charts
+        session_dict = {
+            "session_id": s.id,
+            "session_label": f"Session {session_index}",
+            "start_time": s.start_time.isoformat() if s.start_time else None,
+
+            # Emotions
+            "emo_anger": sa.emo_anger,
+            "emo_anx": sa.emo_anx,
+            "emo_sad": sa.emo_sad,
+            "emo_posemo": sa.emo_posemo,
+            "emo_negemo": sa.emo_negemo,
+            "emo_joy": sa.emo_joy,
+            "emo_fear": sa.emo_fear,
+
+            # Topics
+            "topic_work": sa.topic_work,
+            "topic_money": sa.topic_money,
+            "topic_home": sa.topic_home,
+            "topic_health": sa.topic_health,
+            "topic_family": sa.topic_family,
+            "topic_friend": sa.topic_friend,
+            "topic_political": sa.topic_political,
+            "topic_purpose": sa.topic_purpose,
+            "topic_order": sa.topic_order,
+            "topic_justice": sa.topic_justice,
+
+            # Pronouns
+            "pron_i": sa.pron_i,
+            "pron_we": sa.pron_we,
+            "pron_other": sa.pron_other,
+            "pron_shehe": sa.pron_shehe,
+            "pron_ipron": sa.pron_ipron,
+
+            # questions
+            "pre_life_satisfaction": sa.pre_life_satisfaction,
+            "pre_stress_level": sa.pre_stress_level,
+            "post_sess_personal": sa.post_sess_personal,
+            "post_sess_meaning": sa.post_sess_meaning,
+            "post_stress_level": sa.post_stress_level,
+            
+            # misc
+            "total_words": sa.total_words,
+            "total_messages": sa.total_messages,
+        }
+        sessions_data.append(session_dict)
+
+    # 3. Return a structure with:
+    #    - The main sessions_data array
+    #    - Possibly labeled lists of emotion/topic/pronoun keys if the template needs them
+    emotions_keys = ["emo_anger", "emo_anx", "emo_sad", "emo_posemo", "emo_negemo", "emo_joy", "emo_fear"]
+    topics_keys = ["topic_work", "topic_money", "topic_home", "topic_health", "topic_family", "topic_friend",
+                   "topic_political", "topic_purpose", "topic_order", "topic_justice"]
+    pronouns_keys = ["pron_i", "pron_we", "pron_other", "pron_shehe", "pron_ipron"]
+    questions_keys = ["pre_life_satisfaction", "pre_stress_level", "post_sess_personal", "post_sess_meaning", "post_stress_level", ]
+    misc_keys = ["total_words", "total_messages", ]
+
+    return {
+        "sessions_data": sessions_data,   # list of dicts, each dict is for one session
+        "emotions_keys": emotions_keys,   # so the template can iterate to draw line charts
+        "topics_keys": topics_keys,       # for grouped bar charts
+        "pronouns_keys": pronouns_keys,   # for grouped bar charts
+        "questions_keys": questions_keys,
+        "misc_keys": misc_keys,
+    }

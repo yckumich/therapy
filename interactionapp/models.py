@@ -32,7 +32,7 @@ class Conversation(models.Model):
     )
 
     def __str__(self):
-        return f"Conversation({self.topic}, user_id={self.user.username})"
+        return f"Conversation({self.topic} (id={self.id}), user_id={self.user.username})"
     
     @property
     def total_duration(self):

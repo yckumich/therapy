@@ -1,0 +1,349 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+
+<!-- 1) Include Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js/dist/chart.umd.min.js"></script>
+
+<style>
+  .chart-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-around;
+    margin-bottom: 2rem;
+  }
+  .chart-container {
+    width: 45%;
+    min-width: 400px;
+    margin-bottom: 2rem;
+    border: 1px solid #ccc;
+    padding: 1rem;
+    border-radius: 8px;
+    background: #fff;
+  }
+  .chart-container h3 {
+    margin-bottom: 0.5rem;
+    text-align: center;
+    font-size: 1.25rem;
+  }
+  .chart-container p {
+    font-size: 0.8rem;
+    line-height: 1.3;
+    margin-bottom: 1rem;
+  }
+</style>
+{% if not sessions_data %}
+    <div class="d-flex align-items-center justify-content-center" style="height: 60vh;">
+        <p style="font-size: 32px; color: lightgrey; margin: 0;">No sessions completed yet for this conversation</p>
+    </div>
+{% else %}
+    <div style="padding: 20px;">
+    <h2 style="text-align:center;">Conversation-Level Summary</h2>
+    <p style="text-align:center;">Conversation Topic: {{ conversation.topic }}</p>
+
+    <!-- ========== CHART ROW 1 ========== -->
+    <div class="chart-row">
+        <!-- 1) POSEMO & NEGEMO (Line Chart) -->
+        <div class="chart-container">
+            <h3>Positive vs Negative Emotions</h3>
+            <p>
+                This line chart shows how your <strong>positive (POSEMO)</strong> and 
+                <strong>negative (NEGEMO)</strong> emotions changed from session to session. 
+                Tracking both can help you see overall mood shifts over time.
+            </p>
+            <canvas id="chartEmoPosNeg"></canvas>
+        </div>
+
+        <!-- 2) ANGER, JOY, FEAR, ANX, SAD (Line Chart) -->
+        <div class="chart-container">
+            <h3>Specific Emotions (Anger, Joy, Fear, Anx, Sad)</h3>
+            <p>
+                This line chart tracks changes in specific emotional categories. 
+                Notice if certain emotions consistently rise or fall across sessions, 
+                which may reflect deeper emotional themes.
+            </p>
+            <canvas id="chartEmoDetails"></canvas>
+        </div>
+    </div>
+
+    <!-- ========== CHART ROW 2 ========== -->
+    <div class="chart-row">
+        <!-- 3) TOPICS (Grouped Bar) -->
+        <div class="chart-container">
+        <h3>Topics (Grouped Bar)</h3>
+        <p>
+            These bars show how frequently you discussed topics like work, money, family, etc. 
+            Each group of bars represents one session, and each color is a topic. 
+            Comparing them reveals shifts in what you focused on.
+        </p>
+        <canvas id="chartTopics"></canvas>
+        </div>
+
+        <!-- 4) PRONOUNS (Grouped Bar) -->
+        <div class="chart-container">
+        <h3>Pronouns (Grouped Bar)</h3>
+        <p>
+            Pronoun usage can indicate how self-focused or socially oriented your writing was. 
+            Notice if <strong>I</strong> or <strong>WE</strong> usage rises or falls over time,
+            suggesting changes in perspective.
+        </p>
+        <canvas id="chartPronouns"></canvas>
+        </div>
+    </div>
+
+    <!-- ========== CHART ROW 3 ========== -->
+    <div class="chart-row">
+        <!-- 5) Questions (Line) -->
+        <div class="chart-container">
+        <h3>Pre/Post Questions (Line Chart)</h3>
+        <p>
+            This line chart shows answers to pre-session and post-session questionnaires 
+            (like life satisfaction, stress, and session meaningfulness). Tracking how these 
+            change may reveal how the conversation affects your well-being.
+        </p>
+        <canvas id="chartQuestions"></canvas>
+        </div>
+
+        <!-- 6) Misc (Line) -->
+        <div class="chart-container">
+        <h3>Misc: Total Words/Messages (Line Chart)</h3>
+        <p>
+            This chart tracks <strong>total words</strong> and <strong>total messages</strong> 
+            across sessions. An increase might suggest deeper engagement; a decrease might 
+            indicate more concise or targeted reflection.
+        </p>
+        <canvas id="chartMisc"></canvas>
+        </div>
+    </div>
+    </div>
+{% endif %}
+<script>
+  // ========== RETRIEVE DJANGO CONTEXT DATA ==========
+  const sessionsData = {{ sessions_data|safe }};
+  const emotionsKeys = {{ emotions_keys|safe }};
+  const topicsKeys = {{ topics_keys|safe }};
+  const pronounsKeys = {{ pronouns_keys|safe }};
+  const questionsKeys = {{ questions_keys|safe }};
+  const miscKeys = {{ misc_keys|safe }};
+
+  // We'll build an array of labels from session_label
+  const sessionLabels = sessionsData.map(s => s.session_label);
+
+  // =========================================================
+  // ADD A colorPalette FOR THE GROUPED BAR CHARTS
+  // Enough distinct colors for up to 10 topics, 5 pronouns, etc.
+  const colorPalette = [
+    'rgba(255, 99, 132, 0.6)', // pinkish
+    'rgba(54, 162, 235, 0.6)', // blue
+    'rgba(255, 206, 86, 0.6)', // yellow
+    'rgba(75, 192, 192, 0.6)', // teal
+    'rgba(153, 102, 255, 0.6)',// purple
+    'rgba(255, 159, 64, 0.6)', // orange
+    'rgba(201, 203, 207, 0.6)',// grayish
+    'rgba(99, 255, 132, 0.6)', // greenish
+    'rgba(240, 90, 171, 0.6)', // magenta
+    'rgba(90, 130, 240, 0.6)', // lighter blue
+  ];
+  // =========================================================
+
+  // ========== 1) POSEMO vs NEGEMO (Line Chart) ==========
+  const posemoData = sessionsData.map(s => s.emo_posemo || 0);
+  console.log(posemoData)
+  const negemoData = sessionsData.map(s => s.emo_negemo || 0);
+
+  new Chart(document.getElementById('chartEmoPosNeg'), {
+    type: 'line',
+    data: {
+      labels: sessionLabels,
+      datasets: [
+        {
+          label: 'POSEMO',
+          data: posemoData,
+          borderColor: 'rgba(54, 162, 235, 1)',
+          backgroundColor: 'rgba(54, 162, 235, 0.2)',
+          tension: 0.2
+        },
+        {
+          label: 'NEGEMO',
+          data: negemoData,
+          borderColor: 'rgba(255, 99, 132, 1)',
+          backgroundColor: 'rgba(255, 99, 132, 0.2)',
+          tension: 0.2
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        tooltip: { mode: 'index', intersect: false },
+      },
+      interaction: { mode: 'index', intersect: false },
+      scales: {
+        y: { beginAtZero: true }
+      }
+    }
+  });
+
+  // ========== 2) ANGER, JOY, FEAR, ANX, SAD (Line Chart) ==========
+  const colorMap = {
+    emo_anger: 'rgba(255, 159, 64, 1)',
+    emo_joy: 'rgba(255, 206, 86, 1)',
+    emo_fear: 'rgba(153, 102, 255, 1)',
+    emo_anx: 'rgba(75, 192, 192, 1)',
+    emo_sad: 'rgba(201, 203, 207, 1)',
+  };
+
+  const detailEmoKeys = ['emo_anger', 'emo_joy', 'emo_fear', 'emo_anx', 'emo_sad'];
+  const detailEmoDatasets = detailEmoKeys.map(key => ({
+    label: key.replace('emo_', '').toUpperCase(),
+    data: sessionsData.map(s => s[key] || 0),
+    borderColor: colorMap[key],
+    backgroundColor: colorMap[key] + '33', // add alpha
+    tension: 0.2
+  }));
+
+  new Chart(document.getElementById('chartEmoDetails'), {
+    type: 'line',
+    data: {
+      labels: sessionLabels,
+      datasets: detailEmoDatasets
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        tooltip: { mode: 'index', intersect: false },
+      },
+      interaction: { mode: 'index', intersect: false },
+      scales: {
+        y: { beginAtZero: true }
+      }
+    }
+  });
+
+  // ========== 3) TOPICS (Grouped Bar) ==========
+  const topicsDatasets = topicsKeys.map((key, idx) => {
+    let color = colorPalette[idx % colorPalette.length];
+    return {
+      label: key.replace('topic_', '').toUpperCase(),
+      data: sessionsData.map(s => s[key] || 0),
+      backgroundColor: color,
+      borderColor: color.replace('0.6', '1.0'),
+      borderWidth: 1
+    }
+  });
+
+  new Chart(document.getElementById('chartTopics'), {
+    type: 'bar',
+    data: {
+      labels: sessionLabels,
+      datasets: topicsDatasets
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        tooltip: { mode: 'index', intersect: false }
+      },
+      interaction: { mode: 'index', intersect: false },
+      scales: {
+        y: { beginAtZero: true }
+      }
+    }
+  });
+
+  // ========== 4) PRONOUNS (Grouped Bar) ==========
+  const pronounsDatasets = pronounsKeys.map((key, idx) => {
+    let color = colorPalette[idx % colorPalette.length];
+    return {
+      label: key.replace('pron_', '').toUpperCase(),
+      data: sessionsData.map(s => s[key] || 0),
+      backgroundColor: color,
+      borderColor: color.replace('0.6', '1.0'),
+      borderWidth: 1
+    }
+  });
+
+  new Chart(document.getElementById('chartPronouns'), {
+    type: 'bar',
+    data: {
+      labels: sessionLabels,
+      datasets: pronounsDatasets
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        tooltip: { mode: 'index', intersect: false }
+      },
+      scales: {
+        y: { beginAtZero: true }
+      }
+    }
+  });
+
+  // ========== 5) QUESTIONS (Line Chart) ==========
+  const questionColorMap = {
+    pre_life_satisfaction: 'rgba(255, 99, 132, 1)',
+    pre_stress_level: 'rgba(255, 159, 64, 1)',
+    post_sess_personal: 'rgba(54, 162, 235, 1)',
+    post_sess_meaning: 'rgba(153, 102, 255, 1)',
+    post_stress_level: 'rgba(75, 192, 192, 1)',
+  };
+
+  const questionsDatasets = questionsKeys.map((key) => ({
+    label: key.toUpperCase(),
+    data: sessionsData.map(s => s[key] || 0),
+    borderColor: questionColorMap[key] || 'rgba(99,99,99,1)',
+    backgroundColor: (questionColorMap[key] || 'rgba(99,99,99,1)') + '33',
+    tension: 0.2
+  }));
+
+  new Chart(document.getElementById('chartQuestions'), {
+    type: 'line',
+    data: {
+      labels: sessionLabels,
+      datasets: questionsDatasets
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        tooltip: { mode: 'index', intersect: false },
+      },
+      scales: {
+        y: { beginAtZero: true }
+      }
+    }
+  });
+
+  // ========== 6) MISC (Line Chart) ==========
+  const miscColorMap = {
+    total_words: 'rgba(255, 206, 86, 1)',
+    total_messages: 'rgba(201, 203, 207, 1)',
+  };
+
+  const miscDatasets = miscKeys.map((key) => ({
+    label: key.toUpperCase(),
+    data: sessionsData.map(s => s[key] || 0),
+    borderColor: miscColorMap[key] || 'rgba(99,99,99,1)',
+    backgroundColor: (miscColorMap[key] || 'rgba(99,99,99,1)') + '33',
+    tension: 0.2
+  }));
+
+  new Chart(document.getElementById('chartMisc'), {
+    type: 'line',
+    data: {
+      labels: sessionLabels,
+      datasets: miscDatasets
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        tooltip: { mode: 'index', intersect: false },
+      },
+      scales: {
+        y: { beginAtZero: true }
+      }
+    }
+  });
+</script>
+
+{% endblock content %}

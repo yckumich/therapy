@@ -1,7 +1,7 @@
 from django.shortcuts import render, get_object_or_404
-from interactionapp.models import Session
+from interactionapp.models import Session, Conversation
 from .models import SessionAnalysis
-from .utils import compute_aggregate_stats, create_or_update_session_analysis
+from .utils import compute_aggregate_stats, create_or_update_session_analysis, get_conversation_analysis_data
 from django.db import models
 
 
@@ -160,3 +160,31 @@ def session_summary(request, session_pk):
         "q_r_data":     q_r_data, #for question and reflection score
     }
     return render(request, "summaryapp/session_summary.html", context)
+
+
+def conversation_summary(request, conversation_pk):
+    """
+    Renders a conversation-level summary page that shows:
+     - Emotional trends over sessions (line charts)
+     - Topic usage trends (grouped-bar)
+     - Pronoun usage trends (grouped-bar)
+    """
+    # 1) Verify the conversation exists
+    conversation_obj = get_object_or_404(Conversation, id=conversation_pk)
+
+    # 2) Gather the conversation-level data from utils
+    analysis_results = get_conversation_analysis_data(conversation_pk)
+
+    # 3) Build the context
+    context = {
+        "conversation": conversation_obj,
+        "sessions_data": analysis_results["sessions_data"],   # For iteration in the template
+        "emotions_keys": analysis_results["emotions_keys"],
+        "topics_keys": analysis_results["topics_keys"],
+        "pronouns_keys": analysis_results["pronouns_keys"],
+        "questions_keys": analysis_results["questions_keys"],
+        "misc_keys": analysis_results["misc_keys"],
+    }
+
+    # 4) Render the conversation_summary template (to be built)
+    return render(request, "summaryapp/conversation_summary.html", context)

@@ -633,7 +633,7 @@ document.addEventListener('DOMContentLoaded', function() {
               <div class="mb-3 p-2 rounded"
                    style="background-color: #fefaad; text-align: left;">
                 <small class="text-muted">
-                  {{ chat.timestamp|date:"M d, Y h:i A" }}
+                  {{ chat.timestamp|date:"M d, Y h:i A" }} - {{user.username}}
                 </small><br>
                 {{ chat.message_text }}
               </div>
@@ -642,7 +642,7 @@ document.addEventListener('DOMContentLoaded', function() {
               <div class="mb-3 p-2 rounded"
                    style="background-color: #e2e8f000; text-align: left;">
                 <small class="text-muted">
-                  {{ chat.timestamp|date:"M d, Y h:i A" }}
+                  Chatbot - {{ chat.timestamp|date:"M d, Y h:i A" }}
                 </small><br>
                 {{ chat.message_text }}
               </div>
