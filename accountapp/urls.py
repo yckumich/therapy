@@ -39,4 +39,9 @@ urlpatterns = [
         view=LogoutView.as_view(), 
         name='logout'
     ),
+    path(
+        route='profile/', 
+        view=profile_view, 
+        name='profile'
+    ),
 ]

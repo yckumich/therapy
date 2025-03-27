@@ -1,0 +1,65 @@
+
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div style="padding: 40px 20px 20px 20px;">
+  <div style="text-align:center;width:100%;">
+    <h2>The Research Team</h2>
+    <br/><br/>
+    <table style="margin: 0 auto;text-align:left;border-collapse: separate;border-spacing: 10px 20px;">
+        <tr>
+            <td>
+                This project is a collaboration between researchers at the University of Michigan, led by Prof. Rada Mihalcea. If you would like to contact the team please email <img src="{% static 'images/email.png' %}" width="16px" style="margin: 2px;vertical-align: bottom;"/><a href="mailto:expressiveinterviewing@umich.edu" style="color: darkblue;">[NEED TO REPLACE]@umich.edu</a>.
+            </td>
+        </tr>
+        <tr>
+            <td>
+                <img src="{% static 'images/rada.jpg' %}" width="130px" style="float: right;margin: 10px;border-radius: 15px;border: 3px solid black;"/>
+                <a href="https://web.eecs.umich.edu/~mihalcea/" style="color: darkblue;">Rada Mihalcea</a> is the Janice M. Jenkins Professor of Computer Science and Engineering at the University of Michigan and the Director of the Michigan Artificial Intelligence Lab. Her research interests are in natural language processing, with much of her recent work being around developing methods to facilitate an understanding of people’s beliefs, opinions, and behaviors from their language use. Her recent studies have uncovered new insights into perceptions of social roles, value systems across cultures, word use differences between groups, mental health, life outlook, and more. She is the recipient of a Presidential Early Career Award for Scientists and Engineers awarded by President Obama (2009), and currently serves as the Vice-President of the Association for Computational Linguistics.
+                <br/>
+                <table>
+                    <tr>
+                        <td>
+                            <img src="{% static 'images/twitter.png' %}" width="16px" style="margin: 2px;"/>
+                        </td>
+                        <td>Twitter: <a href="https://twitter.com/radamihalcea" style="color: darkblue;">@radamihalcea</a></td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+        <tr>
+            <td>
+                <img src="{% static 'images/yechan.jpg' %}" width="130px" style="float: left;margin: 10px;border-radius: 15px;border: 3px solid black;"/>
+                <a href="https://www.linkedin.com/in/yechank/" style="color: darkblue;">Ye Chan Kim</a> Ye Chan Kim is an AI Programmer at the University of Michigan's e-HAIL program, focusing on integrating machine learning and data science solutions into healthcare research. With experience in both academic and industry settings, Ye Chan is passionate about developing innovative tools that improve patient outcomes and streamline healthcare processes. His work integrates technical expertise with a commitment to advancing data-driven research in medicine.
+                <br/>
+            </td>
+        </tr>
+      <tr><td>
+        <img src="{% static 'images/veronica.jpg' %}" width="130px" style="float: right;margin: 10px;border-radius: 15px;border: 3px solid black;"/>
+        <a href="https://sites.google.com/site/perezrosasveronica/home" style="color: darkblue;">Veronica Perez-Rosas</a> is an Assistant Research Scientist at University of Michigan. Her research focuses on developing computational methods to analyze, recognize, and predict human affective responses during social interactions. She works on research problems such as deception and misinformation detection, affect recognition, conversational analysis of clinical interactions, and other medical and human-centric applications.
+      </td></tr>
+      <tr><td>
+        <img src="{% static 'images/ken.jpg' %}" width="130px" style="float: left;margin: 10px;border-radius: 15px;border: 3px solid black;"/>
+        <a href="https://sph.umich.edu/faculty-profiles/resnicow-ken.html" style="color: darkblue;">Kenneth Resnicow</a> is the Irwin Rosenstock Professor of Health Behavior and Health Education at University of Michigan School of Public Health and Professor of Pediatrics in the School of Medicine. He is the Associate Director for Community Engagement and Health Disparities Research at the University of Michigan Cancer Center and Chief Scientific Lead at the University’s Center for Health Communications Research. His work focuses on designing and evaluating behavior change programs for a wide range of health behaviors including substance use. In recent years, his work has included individual-level tailoring and the use of technology to deliver health messages. Much of his work, both interpersonal and electronic, has used Motivational Interviewing and is influenced by Chaos Theory and Self-Determination Theory. Dr. Resnicow has published over 290 peer-reviewed articles and book chapters and has served on numerous advisory panels and review groups.
+      </td></tr>
+      <tr><td>
+        <img src="{% static 'images/larry.jpg' %}" width="130px" style="float: right;margin: 10px;border-radius: 15px;border: 3px solid black;"/>
+        <a href="https://ihpi.umich.edu/our-experts/lcan" style="color: darkblue;">Larry An</a> is a general internist and Associate Professor of Internal Medicine at the University of Michigan, as well as the Co-Director of the University of Michigan Rogel Cancer Center’s Center for Health Communications Research (CHCR) and the Health Communications Shared Resource (HCSR). As Director of HCSR, he oversees an established multi-disciplinary group of behavioral scientists, computer programmers and design experts that has developed over 100 programs utilizing a wide array of technology and communication channels. Dr. An has also worked extensively in the areas of clinical guideline implementation, quality improvement and health systems change.
+      </td></tr>
+    </table>
+  </div>
+
+  <br/>
+  This study has been determined exempt by the University of Michigan IRB (HUM00182586).
+  <br/>
+
+  <br/>
+  <b>Additional Credits</b>
+  <br/>...
+  <br/>...
+  <br/>...
+</div>
+
+
+{% endblock %}

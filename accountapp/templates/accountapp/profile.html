@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container my-5">
+  <div class="row">
+    <!-- Left panel: Basic user info -->
+    <div class="col-md-4 mb-3">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <h3 class="card-title">Welcome, {{ user.username }}</h3>
+          <p class="card-text mb-1">
+            <strong>Email:</strong>
+            {% if user.email %}
+              {{ user.email }}
+            {% else %}
+              N/A
+            {% endif %}
+          </p>
+          <p class="card-text mb-1">
+            <strong>Member Since:</strong> {{ user.date_joined|date:"M d, Y" }}
+          </p>
+          <p class="card-text mb-1">
+            <strong>Total Time Spent:</strong> {{ total_time_spent }} minutes
+          </p>
+          <p class="card-text">
+            <strong>Average Session Length:</strong> {{ avg_session_length }} minutes
+          </p>
+          <!-- Example: Button to edit user profile or account settings -->
+          <a href="{% url 'accountapp:update' pk=user.pk %}" class="btn btn-primary w-100 mt-2">
+            Update Password
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right panel: Conversation + Session details -->
+    <div class="col-md-8">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <h4 class="card-title">Your Conversations</h4>
+          <p class="card-text">
+            Below is a list of all your conversations and their associated sessions.
+          </p>
+
+          {% if conversations %}
+            <div class="accordion" id="conversationAccordion">
+              {% for conv in conversations %}
+                <div class="accordion-item">
+                  <h2 class="accordion-header" id="heading{{ conv.id }}">
+                    <!-- Remove 'collapsed' so it won't hide sessions by default -->
+                    <button
+                      class="accordion-button collapsed"
+                      type="button"
+                      data-bs-toggle="collapse"
+                      data-bs-target="#collapse{{ conv.id }}"
+                      aria-expanded="false"
+                      aria-controls="collapse{{ conv.id }}"
+                    >
+                      Conversation: {{ conv.topic }} ({{ conv.session_set.count }} sessions)
+                    </button>
+                  </h2>
+                  <!-- Add 'show' so sessions expand automatically -->
+                  <div
+                    id="collapse{{ conv.id }}"
+                    class="accordion-collapse collapse"
+                    aria-labelledby="heading{{ conv.id }}"
+                    data-bs-parent="#conversationAccordion"
+                  >
+                    <div class="accordion-body">
+                      <p><strong>Created:</strong> {{ conv.created_at|date:"M d, Y h:i A" }}</p>
+                      <p><strong>Total Duration:</strong> {{ conv.total_duration }} minutes</p>
+                      <p>
+                        <strong>Summary Notes:</strong>
+                        {% if conv.summary_notes %}{{ conv.summary_notes }}{% else %}N/A{% endif %}
+                      </p>
+
+                      <!-- Sessions Table -->
+                      {% if conv.session_set.all %}
+                        <div class="table-responsive mt-3">
+                          <table class="table table-sm table-bordered align-middle">
+                            <thead>
+                              <tr>
+                                <th class="text-center">Session #</th>
+                                <th class="text-center">Started At</th>
+                                <th class="text-center">Duration (min)</th>
+                                <th class="text-center">Status</th>
+                                <!-- Removed the 'Actions' column -->
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {% for session in conv.session_set.all %}
+                                <tr>
+                                  <td class="text-center">{{ forloop.counter }}</td>
+                                  <td class="text-center">{{ session.start_time|date:"M d, Y h:i A" }}</td>
+                                  <td class="text-center">
+                                    {% if session.duration %}{{ session.duration }}{% else %}N/A{% endif %}
+                                  </td>
+                                  <td class="text-center">
+                                    {% if session.is_active %}
+                                      <span class="badge bg-warning text-dark">In Progress</span>
+                                    {% else %}
+                                      <span class="badge bg-success">Completed</span>
+                                    {% endif %}
+                                  </td>
+                                  <!-- The Actions <td> is now removed -->
+                                </tr>
+                              {% endfor %}
+                            </tbody>
+                          </table>
+                          <a href="{% url 'interactionapp:conversation-detail' pk=conv.pk %}" class="btn btn-primary custom-button">Conversation Detail</a>
+                        </div>
+                      {% else %}
+                        <p>No sessions found for this conversation.</p>
+                      {% endif %}
+                    </div>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p>You have no conversations yet.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock content %}

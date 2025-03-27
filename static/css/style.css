@@ -96,7 +96,7 @@ body {
     width: 100%;
     overflow: auto;       /* Allow scrolling of main content */
     transition: all 0.35s ease-in-out;
-    background-color: #fafbfe;
+    background-color: white;
     margin-left: 70px;    /*Leave space for collapsed sidebar */
 }
 
@@ -251,7 +251,7 @@ a.sidebar-link:hover {
 
 /* CONVERSATION LIST */
 .bg-conv-card-selected {
-    background-color: #f7e6ca;
+    background-color: #fdff84;
 }
 
 /* CHATTING */

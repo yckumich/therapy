@@ -1,13 +1,16 @@
 {% extends 'base.html' %}
-
+{% load static %}
 {% block content %}
 
-<div style="text-align: center; margin: 4rem auto;">
+<div style="text-align: center;">
   {% if user.is_authenticated %}
-    <h1 style="font-size: 5rem;">Welcome back, {{ user.username }}!</h1>
+    <h1 style="font-size: 5rem; margin-top: 3rem;">Welcome back, {{ user.username }}!</h1>
     <p style="font-size: 2rem;">
       Ready to continue your multi-session therapy journey?
-      <div style="text-align: center; margin-top: 5rem;">
+      <div>
+        <img src="{% static 'images/interview.jpg' %}" width="720px" style="float: center;"/>
+      </div>
+      <div style="text-align: center; margin-top: 0rem;">
         <div>
             <!-- Button to 'Create Account' -->
             <form method="get" action="{% url 'interactionapp:conversations' %}" style="display: inline;">

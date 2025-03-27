@@ -31,7 +31,7 @@
         <!-- Profile -->
         {% if user.is_authenticated %}
         <li class="sidebar-item">
-            <a href="{% url 'accountapp:detail' pk=user.pk %}" class="sidebar-link" data-tooltip="Profile">
+            <a href="{% url 'accountapp:profile' %}" class="sidebar-link" data-tooltip="Profile">
                 <i class="lni lni-user"></i>
                 <span>Profile</span>
             </a>
@@ -98,16 +98,16 @@
         </li> -->
         <!-- Resource -->
         <li class="sidebar-item">
-            <a href="#" class="sidebar-link" data-tooltip="Analytics-Dashboard">
+            <a href="{% url 'infoapp:resource'%}" class="sidebar-link" data-tooltip="Resources">
                 <i class="lni lni-popup"></i>
-                <span>Analytics Dashboard</span>
+                <span>Resources</span>
             </a>
         </li>
         <!-- About -->
         <li class="sidebar-item">
-            <a href="#" class="sidebar-link" data-tooltip="About">
+            <a href="{% url 'infoapp:about'%}" class="sidebar-link" data-tooltip="About">
                 <i class="lni lni-users"></i> 
-                <span>Resource & About</span>
+                <span>About</span>
             </a>
         </li>
     </ul>
