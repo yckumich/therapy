@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+
+{% block content %}
+<div style="text-align: center; max-width: 500px; margin: 4rem auto;">
+
+    <h3>Create a New Conversation Template</h3>
+    <p class="text-muted">
+        Here, you can define the topic and description for your conversation template.
+        Once you click Next, the system will create the template record and guide you
+        to add session templates.
+    </p>
+
+    <!-- Django messages -->
+    {% if messages %}
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags }}" role="alert">
+        {{ message }}
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    <form method="POST">
+        {% csrf_token %}
+
+        <div class="mb-3">
+            <label for="topic" class="form-label">Topic <span class="text-danger">*</span></label>
+            <input type="text" name="topic" id="topic" class="form-control" placeholder="e.g. Cancer Anxiety">
+        </div>
+
+        <div class="mb-3">
+            <label for="description" class="form-label">Description</label>
+            <textarea name="description" id="description" rows="3" class="form-control"
+                placeholder="Optional. Provide details or context for the conversation."></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Next</button>
+    </form>
+</div>
+{% endblock content %}

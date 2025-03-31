@@ -53,6 +53,15 @@
                 <span>My Writing</span>
             </a>
         </li>
+        {% endif %}
+
+        {% if user.is_staff %}
+        <li class="sidebar-item">
+            <a href="{% url 'interactionapp:conversation-template-list' %}" class="sidebar-link" data-tooltip="Manage Writing">
+                <i class="lni lni-hammer"></i>
+                <span>Manage Writing</span>
+            </a>
+        </li>
         {% endif %}        
 
         <!-- Collapse: Auth -->

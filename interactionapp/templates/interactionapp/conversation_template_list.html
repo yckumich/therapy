@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+
+{% block content %}
+<div class="container-fluid my-4" style="width:100%; margin:auto;">
+    <div class="row">
+
+        <!-- Conversation Template List Panel (Left) -->
+        <div class="col-md-3 ps-2 pe-2">
+            <div style="height: 68vh; overflow-y: auto;">
+                {% if conversation_template_list %}
+                    <h4 class="text-center mb-3">Your Conversation Templates</h4>
+                    {% for tmpl in conversation_template_list %}
+                        <div class="card mb-3 {% if selected_conversation_template and tmpl.pk == selected_conversation_template.pk %}bg-conv-card-selected{% endif %}"
+                            style="width: 90%; margin-left:5%; margin-right:0;">
+                            <div class="card-body">
+                                <h5 class="card-title mt-2" style="margin-bottom: 0.5rem;">
+                                    <a href="?selected={{ tmpl.pk }}" class="stretched-link text-decoration-none text-dark">
+                                        {{ tmpl.topic }}
+                                    </a>
+                                </h5>
+                                <div class="d-flex justify-content-between">
+                                    <span class="text-muted" style="font-size: 0.9rem;">
+                                        Created: {{ tmpl.created_at|date:"M d, h:iA" }}
+                                    </span>
+                                    <span class="text-muted" style="font-size: 0.9rem;">
+                                        {{ tmpl.sessiontemplate_set.count }} Session Templates
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="d-flex align-items-center justify-content-center" style="height: 50vh;">
+                        <p style="font-size: 24px; color: lightgrey; margin-top: 2rem;">
+                            No conversation templates yet
+                        </p>
+                    </div>
+                {% endif %}
+            </div>
+            <div class="mt-3 text-center">
+                <a href="{% url 'interactionapp:conversation-template-create' %}" class="btn btn-primary custom-button">
+                    Add a New Conversation Template
+                </a>
+            </div>
+        </div>
+
+        <!-- Session Template Details Panel (Right) -->
+        <div class="col-md-9 ps-3 pe-3">
+
+            <!-- Page Intro -->
+            <div class="row mb-3">
+                <div class="col-12 text-center bold">
+                    <b>Template Hub</b>
+                </div>
+            </div>
+
+            {% if selected_conversation_template %}
+            <div class="d-flex flex-column align-items-center text-center">
+                <h4>{{ selected_conversation_template.topic }}</h4>
+                <p>{{ selected_conversation_template.description }}</p>
+            </div>
+
+            <div style="max-height: 60vh; overflow-y: auto;">
+                {% if session_template_list %}
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th class="text-center">Order</th>
+                            <th class="text-center">Planned Duration</th>
+                            <th class="text-center">Number of Questions</th>
+                            <th class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for sess_tmpl in session_template_list %}
+                        <tr>
+                            <td class="text-center">{{ sess_tmpl.session_order }}</td>
+                            <td class="text-center">{{ sess_tmpl.planned_duration }} min</td>
+                            <td class="text-center">{{ sess_tmpl.questiontemplate_set.count }}</td>
+                            <td class="text-center">
+                                <!-- Possibly links to "edit session template" or "add questions" -->
+                                <a href=""
+                                    class="btn btn-sm btn-outline-primary">View/Edit =url 'interactionapp:session-template-detail' sess_tmpl.pk</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="d-flex align-items-center justify-content-center" style="height: 60vh;">
+                    <p style="font-size: 32px; color: lightgrey; margin: 0;">
+                        No sessions created yet for this template
+                    </p>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="mt-3 text-center">
+                <a href=""
+                    class="btn btn-primary custom-button">
+                    Add a New Session Template
+                </a>
+            </div>
+            {% else %}
+            <div class="d-flex align-items-center justify-content-center" style="height: 60vh;">
+                <p style="font-size: 32px; color: lightgrey; margin: 0;">
+                    Select a conversation template to view its session templates
+                </p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock content %}

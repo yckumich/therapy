@@ -1,10 +1,18 @@
-from django.shortcuts import get_object_or_404, redirect
-from ..models import Conversation, Session
+from django.shortcuts import render, get_object_or_404, redirect
+from ..models import (Conversation, 
+                      Session,
+                      ConversationTemplate, 
+                      SessionTemplate, 
+                      QuestionTemplate,)
 from django.views.generic import TemplateView
 from django.urls import reverse
 from django.utils import timezone
 from .utils import generate_session_summary
 from summaryapp.utils import create_or_update_session_analysis
+from django.contrib.admin.views.decorators import staff_member_required
+from django.contrib import messages
+from django.db import transaction
+
 
 
 # ---------SESSIONS VIEWS---------
@@ -112,3 +120,123 @@ class SessionEndView(TemplateView):
 
         # Redirect the user back to the conversation list view.
         return redirect(f"{reverse('interactionapp:conversations')}?selected={session.conversation.pk}")
+
+
+@staff_member_required
+def session_template_builder(request, template_id):
+    """
+    Allows staff (SMEs) to see existing SessionTemplates for a given 
+    ConversationTemplate and create new ones with associated QuestionTemplates.
+    """
+
+    conversation_tmpl = get_object_or_404(ConversationTemplate, pk=template_id)
+    
+    # Get existing SessionTemplates for display in a table
+    session_templates = SessionTemplate.objects.filter(
+        conversation_template=conversation_tmpl
+    ).order_by('session_order')
+
+    if request.method == 'POST':
+        # The user clicked "Add Session" from the modal
+
+        planned_duration_raw = request.POST.get('planned_duration')
+        planned_duration = int(planned_duration_raw) if planned_duration_raw else 20
+        session_notes = request.POST.get('session_notes', '')
+        session_order = int(request.POST.get('session_order', '1'))
+
+        # 1. Create the SessionTemplate
+        new_session = SessionTemplate.objects.create(
+            conversation_template=conversation_tmpl,
+            planned_duration=planned_duration,
+            session_notes=session_notes,
+            session_order=session_order
+        )
+
+        # 2. Parse questions from the POST
+        # Eexpect them to be arrays: reflection_topic[], depth[], question_text[], question_order[]
+        reflection_topics = request.POST.getlist('reflection_topic[]')
+        depths = request.POST.getlist('depth[]')
+        question_texts = request.POST.getlist('question_text[]')
+        question_orders = request.POST.getlist('question_order[]')
+
+        # Create QuestionTemplate objects
+        for i in range(len(reflection_topics)):
+            topic_val = reflection_topics[i].strip()
+            depth_val = int(depths[i].strip()) if depths[i] else 0
+            q_text_val = question_texts[i].strip()
+            q_order_val = int(question_orders[i].strip()) if question_orders[i] else 0
+
+            QuestionTemplate.objects.create(
+                session_template=new_session,
+                reflection_topic=topic_val,
+                depth=depth_val,
+                question_text=q_text_val,
+                question_order=q_order_val
+            )
+        messages.success(request, "Session Template created successfully!")
+        return redirect('interactionapp:session-template-builder', template_id=template_id)
+    
+    else:
+        # If GET, just render the page showing existing sessions
+        context = {
+            'conversation_tmpl': conversation_tmpl,
+            'session_templates': session_templates
+        }
+        return render(request, 'interactionapp/session_template_builder.html', context)
+    
+
+@staff_member_required
+def edit_session_template(request, session_id):
+    session = get_object_or_404(SessionTemplate, pk=session_id)
+    conversation = session.conversation_template
+
+    if request.method == 'POST':
+        session.planned_duration = int(request.POST.get('planned_duration', 20))
+        session.session_notes = request.POST.get('session_notes', '')
+        session.session_order = int(request.POST.get('session_order', 1))
+        session.save()
+
+        # Delete existing questions and replace with new ones
+        session.questiontemplate_set.all().delete()
+
+        topics = request.POST.getlist('reflection_topic[]')
+        depths = request.POST.getlist('depth[]')
+        texts = request.POST.getlist('question_text[]')
+        orders = request.POST.getlist('question_order[]')
+
+        for i in range(len(topics)):
+            QuestionTemplate.objects.create(
+                session_template=session,
+                reflection_topic=topics[i].strip(),
+                depth=int(depths[i]),
+                question_text=texts[i].strip(),
+                question_order=int(orders[i])
+            )
+
+        messages.success(request, "Session updated successfully!")
+        return redirect('interactionapp:session-template-builder', template_id=conversation.id)
+
+
+
+@staff_member_required
+@transaction.atomic
+def delete_session_template(request, session_id):
+    session = get_object_or_404(SessionTemplate, pk=session_id)
+    conversation_id = session.conversation_template.id
+    current_order = session.session_order
+
+    # Delete the session and its questions
+    session.delete()
+
+    # Update order of remaining sessions
+    remaining_sessions = SessionTemplate.objects.filter(
+        conversation_template_id=conversation_id,
+        session_order__gt=current_order
+    ).order_by('session_order')
+
+    for s in remaining_sessions:
+        s.session_order -= 1
+        s.save()
+
+    messages.success(request, "Session removed and order updated.")
+    return redirect('interactionapp:session-template-builder', template_id=conversation_id)

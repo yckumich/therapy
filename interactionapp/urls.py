@@ -5,8 +5,16 @@ from .views.conversation import (
     ConversationDetailView,
     ConversationUpdateView,
     ConversationDeleteView,
+    conversation_template_list,
+    conversation_template_create,
     )
-from .views.session import SessionStartView, SessionEndView
+from .views.session import (
+    SessionStartView, 
+    SessionEndView, 
+    session_template_builder, 
+    edit_session_template, 
+    delete_session_template
+)
 from .views.chatmessage import chat_session_view # chat_history_view
 
 app_name = 'interactionapp'
@@ -38,6 +46,24 @@ urlpatterns = [
         view=ConversationDeleteView.as_view(), 
         name='conversation-delete'
     ),
+
+    path(
+        'conversation-templates/',
+        conversation_template_list,
+        name='conversation-template-list'
+    ),
+    path(
+        'conversation-templates/create/',
+        conversation_template_create,
+        name='conversation-template-create'
+    ),
+    path(
+        'conversation-templates/<int:template_id>/builder/',
+        session_template_builder,
+        name='session-template-builder'
+    ),
+
+
     #Session URL
     path(
         route='sessions/start/', 
@@ -49,15 +75,30 @@ urlpatterns = [
         view=SessionEndView.as_view(), 
         name='session-end'
     ),
+    path(
+        'conversation-templates/<int:template_id>/builder/',
+        session_template_builder,
+        name='session-template-builder'
+    ),
+    path(
+        'edit-session-template/<int:session_id>/', 
+         edit_session_template, 
+         name='edit-session-template'
+    ),
+    path(
+        'delete-session-template/<int:session_id>/', 
+        delete_session_template, 
+        name='delete-session-template'
+    ),
+
+
+
+
+
     #Chat URL
     path(
         route='sessions/chat/<int:session_pk>/', 
         view=chat_session_view,
         name='chat'
     ),
-    # path(
-    #     route='sessions/<int:session_pk>/history/', 
-    #     view=chat_history_view, 
-    #     name='chat-history'),
-
 ]

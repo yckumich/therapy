@@ -1,0 +1,381 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+
+{% block content %}
+<div class="container my-4  text-center">
+
+    <!-- Page Title & Description -->
+    <h2>
+        Session Builder for: {{ conversation_tmpl.topic }}
+    </h2>
+    <p class="text-muted mb-4">
+        {{ conversation_tmpl.description }}
+    </p>
+
+    <!-- Django messages -->
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }}" role="alert">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <!-- Existing Session Templates Section -->
+    <div class="mb-3">
+        <h4> Sessions</h4>
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Session Order</th>
+                        <th>Planned Duration (min)</th>
+                        <th>Session Notes</th>
+                        <th>Number of Questions</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                {% if session_templates %}
+                    <tbody>
+                        {% for s in session_templates %}
+                        <tr>
+                            <td>{{ s.session_order }}</td>
+                            <td>{{ s.planned_duration }}</td>
+                            <td>{{ s.session_notes|default_if_none:"N/A" }}</td>
+                            <td>{{ s.questiontemplate_set.count }}</td>
+                            <td class="text-center">
+                                <!-- Edit Button -->
+                                <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal"
+                                    data-bs-target="#sessionTemplateEditModal{{ s.id }}">
+                                    Edit
+                                </button>
+                            
+                                <!-- Remove Button -->
+                                <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal"
+                                    data-bs-target="#sessionTemplateDeleteModal{{ s.id }}">
+                                    Remove
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                {% else %}
+                    <tbody>
+                        <tr>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                        </tr>
+                    </tbody>
+                {% endif %}
+            </table>
+
+        
+    </div>
+
+    <!-- Button to open modal for adding a new session -->
+    <div class="mb-4">
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addSessionModal">
+            Add Session
+        </button>
+    </div>
+</div>
+
+
+
+
+<!-- #################################################################################################### -->
+<!-- MODAL-ADD SESSION -->
+<div class="modal fade" id="addSessionModal" tabindex="-1" role="dialog" aria-labelledby="addSessionModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <form method="POST" action="{% url 'interactionapp:session-template-builder' conversation_tmpl.id %}">
+                {% csrf_token %}
+                
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addSessionModalLabel">Build a New Session for {{ conversation_tmpl.topic }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body">
+                    <!-- Basic Fields for Session -->
+                    <h5>Session Information</h5>
+                    <div class="row mb-3">
+                        <div class="col-md-2">
+                            <label for="planned_duration" class="form-label">Duration (min)</label>
+                            <input type="number" class="form-control" name="planned_duration" id="planned_duration"
+                                placeholder="e.g. 20" min="1">
+                        </div>
+                        <div class="col-md-2">
+                            <label for="session_order" class="form-label">Session Order<span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" name="session_order" id="session_order" value="1"
+                                min="1" required>
+                        </div>
+                        <div class="col-md-8">
+                            <label for="session_notes" class="form-label">Session Notes</label>
+                            <textarea class="form-control" name="session_notes" id="session_notes" rows="1"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Questions for Session -->
+                    <hr>
+
+                    <h5>Session Questions</h5>
+                    <p class="small text-muted">Append questions that belong to this session.</p>
+
+                    <table class="table table-sm table-borderless" id="questionTable">
+                        <thead>
+                            <tr>
+                                <th style="width: 20%;">Reflection Topic<span class="text-danger">*</span></th>
+                                <th style="width: 7%;">Depth<span class="text-danger">*</span></th>
+                                <th style="width: 61%;">Question Text<span class="text-danger">*</span></th>
+                                <th style="width: 7%;">Order<span class="text-danger">*</span></th>
+                                <th style="width: 5%;"></th> 
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Start with 1 row by default -->
+                            <tr>
+                                <td>
+                                    <input type="text" class="form-control" name="reflection_topic[]"
+                                        placeholder="e.g. finances, general" required>
+                                </td>
+                                <td>
+                                    <input type="number" class="form-control" name="depth[]" value="0" min="0" max="10" required> 
+                                </td>
+                                <td>
+                                    <textarea class="form-control" name="question_text[]" rows="1"
+                                        placeholder="Enter question text" required></textarea>
+                                </td>
+                                <td>
+                                    <input type="number" class="form-control" name="question_order[]" value="0" min="0" required>
+                                </td>
+                                <td>
+                                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeRow(this)">✕</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div>
+                        <span class="text-danger">*</span>: required
+                    </div>
+                    <!-- Add/Remove Row Buttons -->
+                    <div class="d-flex justify-content-end">
+                        <button type="button" class="btn btn-outline-secondary me-2" id="addRowBtn">+ Add Question</button>
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success" id="submitSessionBtn" disabled>Add Session</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+<!-- MODAL-EDIT/DELETE SESSION -->
+{% for s in session_templates %}
+<div class="modal fade" id="sessionTemplateEditModal{{ s.id }}" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <form method="POST" action="{% url 'interactionapp:edit-session-template' s.id %}">
+                {% csrf_token %}
+                <div class="modal-header">
+                    <h5 class="modal-title">Edit Session #{{ s.session_order }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+                    <!-- Session Info -->
+                    <div class="row mb-3">
+                        <div class="col-md-2">
+                            <label class="form-label">Duration (min)</label>
+                            <input type="number" class="form-control" name="planned_duration" value="{{ s.planned_duration }}" min="1">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Session Order</label>
+                            <input type="number" class="form-control" name="session_order" value="{{ s.session_order }}" min="1">
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label">Session Notes</label>
+                            <textarea class="form-control" name="session_notes" rows="1">{{ s.session_notes }}</textarea>
+                        </div>
+                    </div>
+
+                    <hr>
+                    <h5>Questions</h5>
+
+                    <!-- Questions Table -->
+                    <table class="table table-sm" id="editQuestionTable{{ s.id }}">
+                        <thead>
+                            <tr>
+                                <th style="width: 15%;">Reflection Topic</th>
+                                <th style="width: 7%;">Depth</th>
+                                <th style="width: 55%;">Question Text</th>
+                                <th style="width: 7%;">Order</th>
+                                <th style="width: 6%;"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for q in s.questiontemplate_set.all %}
+                            <tr>
+                                <td><input type="text" class="form-control" name="reflection_topic[]" value="{{ q.reflection_topic }}"></td>
+                                <td><input type="number" class="form-control" name="depth[]" value="{{ q.depth }}"></td>
+                                <td><textarea class="form-control" name="question_text[]" rows="1">{{ q.question_text }}</textarea></td>
+                                <td><input type="number" class="form-control" name="question_order[]" value="{{ q.question_order }}"></td>
+                                <td><button type="button" class="btn btn-sm btn-outline-danger" onclick="removeRow(this)">✕</button></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+
+                    <!-- Add Question Button -->
+                    <div class="text-end">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="addEditRow('{{ s.id }}')">
+                            + Add Question
+                        </button>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="sessionTemplateDeleteModal{{ s.id }}" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{% url 'interactionapp:delete-session-template' s.id %}">
+                {% csrf_token %}
+                <div class="modal-header">
+                    <h5 class="modal-title">Confirm Removal</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    Are you sure you want to remove <strong>Session #{{ s.session_order }}</strong>?
+                    This action will also update the session order of the remaining sessions.
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-danger">Yes, Remove</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+
+
+
+
+
+<!-- #################################################################################################### -->
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const questionTable = document.getElementById('questionTable').querySelector('tbody');
+        const addRowBtn = document.getElementById('addRowBtn');
+        const removeRowBtn = document.getElementById('removeRowBtn');
+        const form = document.querySelector('#addSessionModal form');
+        const submitBtn = document.getElementById('submitSessionBtn');
+
+        // Add new row to question table
+        addRowBtn.addEventListener('click', function () {
+            const newRow = document.createElement('tr');
+            newRow.innerHTML = `
+                <td>
+                    <input type="text" class="form-control" name="reflection_topic[]" placeholder="e.g. finances, emotions">
+                </td>
+                <td>
+                    <input type="number" class="form-control" name="depth[]" value="0" min="0" max="10">
+                </td>
+                <td>
+                    <textarea class="form-control" name="question_text[]" rows="1" placeholder="Enter question text"></textarea>
+                </td>
+                <td>
+                    <input type="number" class="form-control" name="question_order[]" value="0" min="0">
+                </td>
+                <td>
+                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeRow(this)">✕</button>
+                </td>
+
+                `;
+            questionTable.appendChild(newRow);
+        });
+        function validateForm() {
+            // Basic required session-level fields
+            const sessionOrder = document.getElementById('session_order').value.trim();
+
+            // If session fields are empty, disable button right away
+            if (!sessionOrder) {
+                submitBtn.disabled = true;
+                return;
+            }
+
+            // Check each row in the question table
+            const rows = document.querySelectorAll('#questionTable tbody tr');
+            let allRowsValid = true;
+
+            rows.forEach(row => {
+                const topic = row.querySelector('[name="reflection_topic[]"]')?.value.trim();
+                const depth = row.querySelector('[name="depth[]"]')?.value.trim();
+                const question = row.querySelector('[name="question_text[]"]')?.value.trim();
+                const order = row.querySelector('[name="question_order[]"]')?.value.trim();
+
+                if (!topic || !depth || !question || !order) {
+                    allRowsValid = false;
+                }
+            });
+
+            // Final check
+            submitBtn.disabled = !allRowsValid;
+        }
+
+        // Run validation on any input change
+        form.addEventListener('input', validateForm);
+
+        // Re-validate when rows are added/removed
+        document.getElementById('addRowBtn').addEventListener('click', () => {
+            setTimeout(validateForm, 100); // Wait for DOM update
+        });
+
+        document.getElementById('removeRowBtn').addEventListener('click', () => {
+            setTimeout(validateForm, 100);
+        });
+
+        // When modal opens, trigger validation once
+        const modal = document.getElementById('addSessionModal');
+        modal.addEventListener('shown.bs.modal', () => {
+            validateForm();
+        });
+    });
+
+
+    function removeRow(button) {
+            const row = button.closest('tr');
+            row.parentNode.removeChild(row);
+        }
+
+        
+    function addEditRow(sessionId) {
+        const table = document.querySelector(`#editQuestionTable${sessionId} tbody`);
+        const newRow = document.createElement('tr');
+        newRow.innerHTML = `
+            <td><input type="text" class="form-control" name="reflection_topic[]" placeholder="e.g. emotions"></td>
+            <td><input type="number" class="form-control" name="depth[]" value="0" min="0" max="10"></td>
+            <td><textarea class="form-control" name="question_text[]" rows="1" placeholder="Enter question text"></textarea></td>
+            <td><input type="number" class="form-control" name="question_order[]" value="0" min="0"></td>
+            <td><button type="button" class="btn btn-sm btn-outline-danger" onclick="removeRow(this)">✕</button></td>
+        `;
+        table.appendChild(newRow);
+    }
+</script>
+{% endblock content %}
