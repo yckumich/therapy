@@ -8,7 +8,7 @@ class ConversationCreationForm(forms.ModelForm):
         widgets = {
             'topic': forms.TextInput(attrs={
                 'class': 'form-control',
-                'placeholder': 'E.g., "Stress Management"',
+                # 'placeholder': 'E.g., "Stress Management"',
             }),
             'description': forms.Textarea(attrs={
                 'class': 'form-control',

@@ -14,6 +14,56 @@ for lang in pycountry.languages:
 LANGUAGES.sort(key=lambda x: x[1])
 
 
+
+## For SME-constructed conversation ##
+class ConversationTemplate(models.Model):
+    created_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL)
+
+    topic = models.CharField(max_length=200)
+    description = models.TextField(blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    # A field that indicates if it's visible to other SMEs
+    is_visible = models.BooleanField(default=True)
+
+    def __str__(self):
+        return (
+            f"[ConversationTemplate: {self.topic}] "
+            f"[Created by: {self.created_by}]")
+
+class SessionTemplate(models.Model):
+    conversation_template = models.ForeignKey(ConversationTemplate, on_delete=models.CASCADE)
+    planned_duration = models.IntegerField(default=0, help_text="Session length in minutes")
+    session_notes = models.TextField(blank=True, null=True)
+    session_order = models.PositiveIntegerField(default=1)
+
+    def __str__(self):
+        return (
+                    f"[ID: {self.id}] "
+                    f"[Order: {self.session_order}] "
+                    f"[ConversationTemplate: {self.conversation_template.topic}]"
+                )
+
+
+class QuestionTemplate(models.Model):
+    session_template = models.ForeignKey(SessionTemplate, on_delete=models.CASCADE)
+
+    reflection_topic = models.CharField(max_length=200)
+    depth = models.PositiveIntegerField(default=0, help_text="Exploration level")
+    question_text = models.TextField()
+
+    # to guaranteed question order
+    question_order = models.PositiveIntegerField(default=0)
+
+    def __str__(self):
+        return (
+            f"[Conversation: {self.session_template.conversation_template.topic}] "
+            f"[Session #{self.session_template.session_order}] "
+            f"[Topic: {self.reflection_topic}] "
+            f"[Depth: {self.depth}]"
+        )
+
+
+
 # Create your models here.
 class Conversation(models.Model):
     user = models.ForeignKey(to=User, on_delete=models.CASCADE)
@@ -49,12 +99,18 @@ class Conversation(models.Model):
         return self.session_set.count()
 
 
+
 class Session(models.Model):
     conversation = models.ForeignKey(Conversation, on_delete=models.CASCADE)
+    session_template = models.ForeignKey(
+        SessionTemplate, on_delete=models.SET_NULL, null=True, blank=True,
+    )
     start_time = models.DateTimeField(blank=True, null=True)
     end_time = models.DateTimeField(blank=True, null=True)
     summary_notes = models.TextField(blank=True, null=True)
     planned_duration = models.IntegerField(default=0)
+    session_order = models.PositiveIntegerField(default=1)
+    session_notes = models.TextField(blank=True, null=True)
     is_active = models.BooleanField(default=True)
 
     #Four pre/post questions
@@ -77,6 +133,19 @@ class Session(models.Model):
             return ceil(minutes)
         return None
 
+
+class SessionQuestion(models.Model):
+    session = models.ForeignKey(Session, on_delete=models.CASCADE)
+    reflection_topic = models.CharField(max_length=200)
+    depth = models.PositiveIntegerField(default=0)
+    question_text = models.TextField()
+    question_order = models.PositiveIntegerField(default=0)
+    is_asked = models.BooleanField(default=False)
+
+    def __str__(self):
+        return f"[Session {self.session.id}] {self.question_text}"
+
+
 class ChatMessage(models.Model):
     session = models.ForeignKey(Session, on_delete=models.CASCADE)
     sender = models.CharField(max_length=50, choices=[('user','User'), ('chatbot','Chatbot')])
@@ -89,52 +158,6 @@ class ChatMessage(models.Model):
     def __str__(self):
         return f"Message(id={self.id}) from {self.sender} in Session({self.session.id}) from user_id={self.session.conversation.user.username}"
     
-
-## For SME-constructed conversation ##
-class ConversationTemplate(models.Model):
-    created_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL)
-
-    topic = models.CharField(max_length=200)
-    description = models.TextField(blank=True, null=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-    # A field that indicates if it's visible to other SMEs
-    is_visible = models.BooleanField(default=True)
-
-    def __str__(self):
-        return (
-            f"[ConversationTemplate: {self.topic}] "
-            f"[Created by: {self.created_by}]")
-
-class SessionTemplate(models.Model):
-    conversation_template = models.ForeignKey(ConversationTemplate, on_delete=models.CASCADE)
-    planned_duration = models.IntegerField(default=0, help_text="Session length in minutes")
-    session_notes = models.TextField(blank=True, null=True)
-    session_order = models.PositiveIntegerField(default=1)
-
-    def __str__(self):
-        return (
-                    f"[SessionTemplate: {self.session_order}] "
-                    f"[ConversationTemplate: {self.conversation_template.topic}]"
-                )
-
-class QuestionTemplate(models.Model):
-    session_template = models.ForeignKey(SessionTemplate, on_delete=models.CASCADE)
-
-    reflection_topic = models.CharField(max_length=200)
-    depth = models.PositiveIntegerField(default=0, help_text="Exploration level")
-    question_text = models.TextField()
-
-    # to guaranteed question order
-    question_order = models.PositiveIntegerField(default=0)
-
-    def __str__(self):
-        return (
-            f"[Conversation: {self.session_template.conversation_template.topic}] "
-            f"[Session #{self.session_template.session_order}] "
-            f"[Topic: {self.reflection_topic}] "
-            f"[Depth: {self.depth}]"
-        )
-
 
 
 

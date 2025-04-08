@@ -12,6 +12,8 @@ from summaryapp.utils import create_or_update_session_analysis
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib import messages
 from django.db import transaction
+from collections import defaultdict
+from urllib.parse import urlparse
 
 
 
@@ -212,6 +214,15 @@ def edit_session_template(request, session_id):
                 question_text=texts[i].strip(),
                 question_order=int(orders[i])
             )
+        # ✅ Use HTTP_REFERER to redirect back to where the form came from
+        referer = request.META.get('HTTP_REFERER')
+        if referer:
+            parsed_url = urlparse(referer)
+            if 'conversation-templates' in parsed_url.path:
+                return redirect(f"{reverse('interactionapp:conversation-template-list')}?selected={conversation.id}")
+            elif 'session-template-builder' in parsed_url.path:
+                return redirect('interactionapp:session-template-builder', template_id=conversation.id)
+
 
         messages.success(request, "Session updated successfully!")
         return redirect('interactionapp:session-template-builder', template_id=conversation.id)
@@ -240,3 +251,43 @@ def delete_session_template(request, session_id):
 
     messages.success(request, "Session removed and order updated.")
     return redirect('interactionapp:session-template-builder', template_id=conversation_id)
+
+
+def get_session_structure_string(session):
+    conversation = session.conversation_template
+    lines = []
+
+    # Conversation Info
+    lines.append("=== Conversation ===")
+    lines.append(f"Topic       : {conversation.topic}")
+    lines.append(f"Description : {conversation.description or 'None'}")
+    lines.append("")
+
+    # Session Info
+    lines.append("=== Session Info ===")
+    lines.append(f"Session ID      : {session.id}")
+    lines.append(f"Order           : {session.session_order}")
+    lines.append(f"Planned Duration: {session.planned_duration} minutes")
+    lines.append(f"Notes           : {session.session_notes or 'None'}")
+    lines.append("")
+
+    # Group and sort questions
+    questions = session.questiontemplate_set.all()
+    grouped = defaultdict(list)
+    for q in questions:
+        grouped[q.reflection_topic].append(q)
+
+    lines.append("=== Questions Tree ===")
+    for topic in sorted(grouped.keys()):
+        lines.append(f"\nReflection Topic: {topic}")
+        sorted_questions = sorted(grouped[topic], key=lambda q: (q.depth, q.question_order))
+
+        current_depth = None
+        for q in sorted_questions:
+            if q.depth != current_depth:
+                current_depth = q.depth
+                lines.append(f"  - Depth: {current_depth}")
+
+            lines.append(f"    ({q.question_order}) {q.question_text}")
+
+    return "\n".join(lines)

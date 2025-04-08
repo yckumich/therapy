@@ -1,0 +1,65 @@
+<div class="modal fade" id="addSessionModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <form method="POST"
+                action="{% url 'interactionapp:session-template-builder' selected_conversation_template.id %}">
+                {% csrf_token %}
+                <div class="modal-header">
+                    <h5 class="modal-title">Add New Session</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row mb-3">
+                        <div class="col-md-2">
+                            <label class="form-label">Duration</label>
+                            <input type="number" class="form-control" name="planned_duration" min="1">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Order</label>
+                            <input type="number" class="form-control" name="session_order" value="1" min="1">
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label">Session Notes</label>
+                            <textarea class="form-control" name="session_notes"></textarea>
+                        </div>
+                    </div>
+
+                    <hr>
+                    <h5>Questions</h5>
+                    <table class="table table-sm" id="questionTable">
+                        <thead>
+                            <tr>
+                                <th>Reflection Topic</th>
+                                <th>Depth</th>
+                                <th>Question Text</th>
+                                <th>Order</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><input type="text" class="form-control" name="reflection_topic[]"></td>
+                                <td><input type="number" class="form-control" name="depth[]" value="0" min="0" max="10">
+                                </td>
+                                <td><textarea class="form-control" name="question_text[]"></textarea></td>
+                                <td><input type="number" class="form-control" name="question_order[]" value="0" min="0">
+                                </td>
+                                <td><button type="button" class="btn btn-sm btn-outline-danger"
+                                        onclick="removeRow(this)">✕</button></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="text-end">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="addRowBtn">+ Add
+                            Question</button>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-success">Add Session</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

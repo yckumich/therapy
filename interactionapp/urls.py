@@ -7,6 +7,7 @@ from .views.conversation import (
     ConversationDeleteView,
     conversation_template_list,
     conversation_template_create,
+    finalize_conversation_template,
     )
 from .views.session import (
     SessionStartView, 
@@ -61,6 +62,11 @@ urlpatterns = [
         'conversation-templates/<int:template_id>/builder/',
         session_template_builder,
         name='session-template-builder'
+    ),
+    path(
+        'conversation-templates/<int:template_id>/finalize/',
+        finalize_conversation_template,
+        name='finalize-conversation-template'
     ),
 
 

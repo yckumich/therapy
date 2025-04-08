@@ -14,29 +14,31 @@
         Conversation is your top-level container for therapy sessions and chatbot interactions.
         By creating a new conversation, you can organize your sessions under one topic or goal.
     </p>
-    
+
 
     <!-- The Conversation Creation Form -->
     <form method="POST" action="{% url 'interactionapp:conversation-create' %}">
         {% csrf_token %}
-    
-        <!-- Render form fields individually -->
+
+        <!-- Dropdown to select existing topic -->
         <div class="mb-3">
             <label for="id_topic" class="form-label" style="font-weight: 600;">Topic</label>
-            <!-- 
-              Renders the 'topic' field (TextInput), 
-              with .form-control and placeholder from forms.py
-            -->
-            {{ form.topic }}
+            <input type="hidden" name="conversation_template_id" id="conversationTemplateId" value="">
+            <select class="form-select" id="id_topic" name="topic" required
+                onchange="document.getElementById('conversationTemplateId').value = this.value;">
+                <option value="" disabled selected>Select a topic...</option>
+                {% for tmpl in conversation_templates %}
+                    <option value="{{ tmpl.id }}">{{ tmpl.topic }}</option>
+                {% endfor %}
+            </select>
         </div>
 
+        <!-- Additional Notes Field -->
         <div class="mb-3">
-            <label for="id_description" class="form-label" style="font-weight: 600;">Description (optional)</label>
-            <!-- 
-              Renders the 'description' field (Textarea), 
-              with .form-control, rows=3, placeholder 
-            -->
-            {{ form.description }}
+            <label for="id_description" class="form-label" style="font-weight: 600;">Additional Notes
+                (optional)</label>
+            <textarea class="form-control" name="description" id="id_description" rows="5"
+                placeholder="Include any notes you want the AI to consider..."></textarea>
         </div>
 
         <!-- Language Field -->

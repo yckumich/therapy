@@ -251,7 +251,12 @@ a.sidebar-link:hover {
 
 /* CONVERSATION LIST */
 .bg-conv-card-selected {
-    background-color: #fdff84;
+    background-color: #f3f69f;
+}
+
+/* CONVERSATION LIST */
+.bg-conv-temp-card-selected {
+    background-color: #f09c3d;
 }
 
 /* CHATTING */

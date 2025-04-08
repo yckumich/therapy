@@ -1,0 +1,70 @@
+<div class="modal fade" id="sessionTemplateEditModal{{ s.id }}" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <form method="POST" action="{% url 'interactionapp:edit-session-template' s.id %}">
+                {% csrf_token %}
+                <div class="modal-header">
+                    <h5 class="modal-title">Edit Session #{{ s.session_order }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                
+                <div class="modal-body">
+                    <!-- Session Info -->
+                    <div class="row mb-3">
+                        <div class="col-md-2">
+                            <label class="form-label">Duration (min)</label>
+                            <input type="number" class="form-control" name="planned_duration" value="{{ s.planned_duration }}" min="1">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Session Order</label>
+                            <input type="number" class="form-control" name="session_order" value="{{ s.session_order }}" min="1">
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label">Session Notes</label>
+                            <textarea class="form-control" name="session_notes" rows="1">{{ s.session_notes }}</textarea>
+                        </div>
+                    </div>
+
+                    <hr>
+                    <h5>Questions</h5>
+
+                    <!-- Questions Table -->
+                    <table class="table table-sm" id="editQuestionTable{{ s.id }}">
+                        <thead>
+                            <tr>
+                                <th style="width: 15%;">Reflection Topic</th>
+                                <th style="width: 7%;">Depth</th>
+                                <th style="width: 55%;">Question Text</th>
+                                <th style="width: 7%;">Order</th>
+                                <th style="width: 6%;"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for q in s.questiontemplate_set.all %}
+                            <tr>
+                                <td><input type="text" class="form-control" name="reflection_topic[]" value="{{ q.reflection_topic }}"></td>
+                                <td><input type="number" class="form-control" name="depth[]" value="{{ q.depth }}"></td>
+                                <td><textarea class="form-control" name="question_text[]" rows="1">{{ q.question_text }}</textarea></td>
+                                <td><input type="number" class="form-control" name="question_order[]" value="{{ q.question_order }}"></td>
+                                <td><button type="button" class="btn btn-sm btn-outline-danger" onclick="removeRow(this)">✕</button></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+
+                    <!-- Add Question Button -->
+                    <div class="text-end">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="addEditRow('{{ s.id }}')">
+                            + Add Question
+                        </button>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
