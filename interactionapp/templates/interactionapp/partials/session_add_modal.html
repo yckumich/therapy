@@ -29,29 +29,46 @@
                     <table class="table table-sm" id="questionTable">
                         <thead>
                             <tr>
-                                <th>Reflection Topic</th>
-                                <th>Depth</th>
-                                <th>Question Text</th>
-                                <th>Order</th>
+                                <th style="width: 15%;">Reflection Type<span class="text-danger">*</span></th>
+                                <th style="width: 20%;">Reflection Theme<span class="text-danger">*</span></th>
+                                <th style="width: 7%;">Depth<span class="text-danger">*</span></th>
+                                <th style="width: 45%;">Question Text<span class="text-danger">*</span></th>
+                                <th style="width: 7%;">Order<span class="text-danger">*</span></th>
                                 <th></th>
                             </tr>
                         </thead>
                         <tbody>
                             <tr>
-                                <td><input type="text" class="form-control" name="reflection_topic[]"></td>
-                                <td><input type="number" class="form-control" name="depth[]" value="0" min="0" max="10">
+                                <td>
+                                    <select class="form-select" name="reflection_type[]" required>
+                                        <option value="">-- Select Type --</option>
+                                        <option value="topic">Topic</option>
+                                        <option value="emotion">Emotion</option>
+                                        <option value="pronoun">Pronoun</option>
+                                        <option value="generic">Generic</option>
+                                        <option value="main">Main</option>
+                                    </select>
                                 </td>
-                                <td><textarea class="form-control" name="question_text[]"></textarea></td>
-                                <td><input type="number" class="form-control" name="question_order[]" value="0" min="0">
+                                <td>
+                                    <input type="text" class="form-control" name="reflection_theme[]" placeholder="e.g. finances, anger" required>
                                 </td>
-                                <td><button type="button" class="btn btn-sm btn-outline-danger"
-                                        onclick="removeRow(this)">✕</button></td>
+                                <td>
+                                    <input type="number" class="form-control" name="depth[]" value="0" min="0" max="10" required>
+                                </td>
+                                <td>
+                                    <textarea class="form-control" name="question_text[]" rows="1" required></textarea>
+                                </td>
+                                <td>
+                                    <input type="number" class="form-control" name="question_order[]" value="0" min="0" required>
+                                </td>
+                                <td>
+                                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeRow(this)">✕</button>
+                                </td>
                             </tr>
                         </tbody>
                     </table>
                     <div class="text-end">
-                        <button type="button" class="btn btn-outline-secondary btn-sm" id="addRowBtn">+ Add
-                            Question</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="addRowBtn">+ Add Question</button>
                     </div>
                 </div>
 

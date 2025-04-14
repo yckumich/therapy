@@ -22,31 +22,32 @@ class SessionStartView(TemplateView):
     template_name = 'interactionapp/session_start.html'
 
     def get_context_data(self, **kwargs):
-
         context = super().get_context_data(**kwargs)
-        # Retrieve conversation_id from GET parameters
+
+        # Retrieve conversation_id,session_id from GET parameters
         conversation_id = self.request.GET.get('conversation_id')
-        if conversation_id:
-            context['conversation_id'] = conversation_id
-        else:
-            context['conversation_id'] = None
+        session_id = self.request.GET.get('session_id')
+        context['conversation_id'] = conversation_id
+        context['session_id'] = session_id 
         return context
     
     def post(self, request, *args, **kwargs):
-        
-        #retrieve conversation_id
+        # Retrieve conversation_id,session_id from GET parameters
         conversation_id = request.GET.get('conversation_id')
+        session_id = request.GET.get('session_id')
 
         if not conversation_id:
             #if converation_id is missing:
             return redirect('interactionapp:conversations')
         
-        # Get the Conversation object; ensure it belongs to the current user
-        conversation = get_object_or_404(
-            klass=Conversation,
-            pk=conversation_id,
-            user=request.user
-        )
+        # Get the Conversation and Session object; ensure it belongs to the current user
+        conversation = get_object_or_404(Conversation, pk=conversation_id, user=request.user)
+        session = get_object_or_404(Session, pk=session_id, conversation=conversation)
+
+        # Get survey responses
+        life_satisfaction = request.POST.get('life_satisfaction')
+        stress_level = request.POST.get('stress_level')
+
         #get question response
         life_satisfaction = request.POST.get('life_satisfaction')
         stress_level = request.POST.get('stress_level')
@@ -57,16 +58,15 @@ class SessionStartView(TemplateView):
             context['error'] =  "Please answer all questions."
             return self.render_to_response(context)
         
-        # intaniate new Session object
-        new_session = Session.objects.create(
-            conversation=conversation,
-            start_time=timezone.now(),
-            q_pre_life_satisfaction=int(life_satisfaction),
-            q_pre_stress_level=int(stress_level),
-            is_active=True,
-        )
-        # Redirect to the chatting page with the new session's primary key
-        return redirect(reverse('interactionapp:chat', kwargs={'session_pk': new_session.pk}))
+        # Update the existing session
+        session.q_pre_life_satisfaction = int(life_satisfaction)
+        session.q_pre_stress_level = int(stress_level)
+        session.start_time = timezone.now()
+        session.is_active = True
+        session.save()
+
+        # Redirect to chat
+        return redirect(reverse('interactionapp:chat', kwargs={'session_pk': session.pk}))
 
 
 class SessionEndView(TemplateView):
@@ -156,21 +156,24 @@ def session_template_builder(request, template_id):
 
         # 2. Parse questions from the POST
         # Eexpect them to be arrays: reflection_topic[], depth[], question_text[], question_order[]
-        reflection_topics = request.POST.getlist('reflection_topic[]')
+        reflection_types = request.POST.getlist('reflection_type[]')
+        reflection_themes = request.POST.getlist('reflection_theme[]')
         depths = request.POST.getlist('depth[]')
         question_texts = request.POST.getlist('question_text[]')
         question_orders = request.POST.getlist('question_order[]')
 
         # Create QuestionTemplate objects
-        for i in range(len(reflection_topics)):
-            topic_val = reflection_topics[i].strip()
+        for i in range(len(reflection_types)):
+            type_val = reflection_types[i].strip()
+            theme_val = reflection_themes[i].strip()
             depth_val = int(depths[i].strip()) if depths[i] else 0
             q_text_val = question_texts[i].strip()
             q_order_val = int(question_orders[i].strip()) if question_orders[i] else 0
 
             QuestionTemplate.objects.create(
                 session_template=new_session,
-                reflection_topic=topic_val,
+                reflection_type = type_val,
+                reflection_theme = theme_val,
                 depth=depth_val,
                 question_text=q_text_val,
                 question_order=q_order_val
@@ -201,18 +204,22 @@ def edit_session_template(request, session_id):
         # Delete existing questions and replace with new ones
         session.questiontemplate_set.all().delete()
 
-        topics = request.POST.getlist('reflection_topic[]')
+        reflection_types = request.POST.getlist('reflection_type[]')
+        reflection_themes = request.POST.getlist('reflection_theme[]')
         depths = request.POST.getlist('depth[]')
-        texts = request.POST.getlist('question_text[]')
-        orders = request.POST.getlist('question_order[]')
+        question_texts = request.POST.getlist('question_text[]')
+        question_orders = request.POST.getlist('question_order[]')
 
-        for i in range(len(topics)):
+        for i in range(len(question_texts)):
+            if not question_texts[i].strip():
+                continue
             QuestionTemplate.objects.create(
                 session_template=session,
-                reflection_topic=topics[i].strip(),
+                reflection_type=reflection_types[i],
+                reflection_theme=reflection_themes[i],
                 depth=int(depths[i]),
-                question_text=texts[i].strip(),
-                question_order=int(orders[i])
+                question_text=question_texts[i],
+                question_order=int(question_orders[i])
             )
         # ✅ Use HTTP_REFERER to redirect back to where the form came from
         referer = request.META.get('HTTP_REFERER')
@@ -271,23 +278,23 @@ def get_session_structure_string(session):
     lines.append(f"Notes           : {session.session_notes or 'None'}")
     lines.append("")
 
-    # Group and sort questions
+    # Group and sort questions by (reflection_type, reflection_theme)
     questions = session.questiontemplate_set.all()
     grouped = defaultdict(list)
     for q in questions:
-        grouped[q.reflection_topic].append(q)
+        group_key = (q.reflection_type, q.reflection_theme)
+        grouped[group_key].append(q)
 
     lines.append("=== Questions Tree ===")
-    for topic in sorted(grouped.keys()):
-        lines.append(f"\nReflection Topic: {topic}")
-        sorted_questions = sorted(grouped[topic], key=lambda q: (q.depth, q.question_order))
+    for (rtype, rtheme) in sorted(grouped.keys()):
+        lines.append(f"\nReflection Type: {rtype.capitalize()} | Theme: {rtheme}")
+        sorted_questions = sorted(grouped[(rtype, rtheme)], key=lambda q: (q.depth, q.question_order))
 
         current_depth = None
         for q in sorted_questions:
             if q.depth != current_depth:
                 current_depth = q.depth
                 lines.append(f"  - Depth: {current_depth}")
-
             lines.append(f"    ({q.question_order}) {q.question_text}")
 
     return "\n".join(lines)

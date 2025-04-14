@@ -32,20 +32,31 @@
                     <table class="table table-sm" id="editQuestionTable{{ s.id }}">
                         <thead>
                             <tr>
-                                <th style="width: 15%;">Reflection Topic</th>
-                                <th style="width: 7%;">Depth</th>
-                                <th style="width: 55%;">Question Text</th>
-                                <th style="width: 7%;">Order</th>
+                                <th style="width: 15%;">Reflection Type<span class="text-danger">*</span></th>
+                                <th style="width: 15%;">Reflection Theme<span class="text-danger">*</span></th>
+                                <th style="width: 7%;">Depth<span class="text-danger">*</span></th>
+                                <th style="width: 50%;">Question Text<span class="text-danger">*</span></th>
+                                <th style="width: 7%;">Order<span class="text-danger">*</span></th>
                                 <th style="width: 6%;"></th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for q in s.questiontemplate_set.all %}
                             <tr>
-                                <td><input type="text" class="form-control" name="reflection_topic[]" value="{{ q.reflection_topic }}"></td>
-                                <td><input type="number" class="form-control" name="depth[]" value="{{ q.depth }}"></td>
-                                <td><textarea class="form-control" name="question_text[]" rows="1">{{ q.question_text }}</textarea></td>
-                                <td><input type="number" class="form-control" name="question_order[]" value="{{ q.question_order }}"></td>
+                                <td>
+                                    <select class="form-select" name="reflection_type[]" required>
+                                        <option value="">-- Select Type --</option>
+                                        <option value="topic" {% if q.reflection_type == "topic" %}selected{% endif %}>Topic</option>
+                                        <option value="emotion" {% if q.reflection_type == "emotion" %}selected{% endif %}>Emotion</option>
+                                        <option value="pronoun" {% if q.reflection_type == "pronoun" %}selected{% endif %}>Pronoun</option>
+                                        <option value="generic" {% if q.reflection_type == "generic" %}selected{% endif %}>Generic</option>
+                                        <option value="main" {% if q.reflection_type == "main" %}selected{% endif %}>Main</option>
+                                    </select>
+                                </td>
+                                <td><input type="text" class="form-control" name="reflection_theme[]" value="{{ q.reflection_theme }}" required></td>
+                                <td><input type="number" class="form-control" name="depth[]" value="{{ q.depth }}" min="0" max="10" required></td>
+                                <td><textarea class="form-control" name="question_text[]" rows="1" required>{{ q.question_text }}</textarea></td>
+                                <td><input type="number" class="form-control" name="question_order[]" value="{{ q.question_order }}" min="0" required></td>
                                 <td><button type="button" class="btn btn-sm btn-outline-danger" onclick="removeRow(this)">✕</button></td>
                             </tr>
                             {% endfor %}
@@ -54,7 +65,8 @@
 
                     <!-- Add Question Button -->
                     <div class="text-end">
-                        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="addEditRow('{{ s.id }}')">
+                        <button type="button" class="btn btn-outline-secondary btn-sm"
+                            onclick="addEditRow('{{ s.id }}')">
                             + Add Question
                         </button>
                     </div>

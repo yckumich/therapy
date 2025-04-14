@@ -36,7 +36,7 @@ def chat_session_view(request, session_pk):
     initial_message = get_or_create_initial_message(conversation, session)
 
     if request.method == 'POST':
-        # # Assuming AJAX POST request with JSON data
+        # Assuming AJAX POST request with JSON data
         try:
             #Converts the incoming JSON string into a dictionary.
             data = json.loads(request.body)

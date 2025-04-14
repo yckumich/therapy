@@ -20,7 +20,7 @@
     </div>
     <div style="max-width: 800px; margin: auto; text-align: center;">
         <!-- Pre-Session Questions -->
-        <form id="start-session-form" method="post" action="{% url 'interactionapp:session-start' %}?conversation_id={{ conversation_id }}">
+        <form id="start-session-form" method="post" action="{% url 'interactionapp:session-start' %}?conversation_id={{ conversation_id }}&session_id={{ session_id }}">
             {% csrf_token %}
             <!-- Question 1: Life Satisfaction -->
             <div class="mb-4">

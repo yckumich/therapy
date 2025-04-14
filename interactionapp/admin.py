@@ -13,6 +13,6 @@ class QuestionTemplateAdmin(admin.ModelAdmin):
     ordering = [
         '-session_template__conversation_template__topic',  # conversation (descending)
         '-session_template__session_order',                # session # (descending)
-        '-reflection_topic',                               # topic (descending)
+        '-reflection_type',                               # topic (descending)
         '-depth',                                          # depth (descending)
     ]

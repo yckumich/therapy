@@ -46,23 +46,38 @@ class SessionTemplate(models.Model):
 
 class QuestionTemplate(models.Model):
     session_template = models.ForeignKey(SessionTemplate, on_delete=models.CASCADE)
-
-    reflection_topic = models.CharField(max_length=200)
     depth = models.PositiveIntegerField(default=0, help_text="Exploration level")
     question_text = models.TextField()
-
-    # to guaranteed question order
     question_order = models.PositiveIntegerField(default=0)
+    
+    reflection_type = models.CharField(
+        max_length=50,
+        choices=[
+            ('Topic', 'Topic'),
+            ('Emotion', 'Emotion'),
+            ('Pronoun', 'Pronoun'),
+            ('Generic', 'Generic'),
+            ('Main', 'Main')
+        ],
+        help_text="High-level reflection type",
+        default='Generic',
+
+    )
+    reflection_theme = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        help_text="Optional subcategory within the reflection type (e.g., Finance, Family, Anger)"
+    )
 
     def __str__(self):
         return (
             f"[Conversation: {self.session_template.conversation_template.topic}] "
             f"[Session #{self.session_template.session_order}] "
-            f"[Topic: {self.reflection_topic}] "
+            f"[Type: {self.reflection_type}] "
+            f"[Theme: {self.reflection_theme}] "
             f"[Depth: {self.depth}]"
         )
-
-
 
 # Create your models here.
 class Conversation(models.Model):
@@ -136,11 +151,29 @@ class Session(models.Model):
 
 class SessionQuestion(models.Model):
     session = models.ForeignKey(Session, on_delete=models.CASCADE)
-    reflection_topic = models.CharField(max_length=200)
     depth = models.PositiveIntegerField(default=0)
     question_text = models.TextField()
     question_order = models.PositiveIntegerField(default=0)
     is_asked = models.BooleanField(default=False)
+
+    reflection_type = models.CharField(
+        max_length=50,
+        choices=[
+            ('Topic', 'Topic'),
+            ('Emotion', 'Emotion'),
+            ('Pronoun', 'Pronoun'),
+            ('Generic', 'Generic'),
+            ('Main', 'Main')
+        ],
+        default='Generic',
+
+    )
+
+    reflection_theme = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True
+    )
 
     def __str__(self):
         return f"[Session {self.session.id}] {self.question_text}"

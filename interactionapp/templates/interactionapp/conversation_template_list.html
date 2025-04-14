@@ -121,10 +121,10 @@
 
 <!-- MODAL -->
 {% for sess_tmpl in session_template_list %}
-<!-- VIEW MODAL -->
-{% include 'interactionapp/partials/session_view_modal.html' with sess_tmpl=sess_tmpl %}
-<!-- EDIT MODAL -->
-{% include 'interactionapp/partials/session_edit_modal.html' with s=sess_tmpl %}
+    <!-- VIEW MODAL -->
+    {% include 'interactionapp/partials/session_view_modal.html' with sess_tmpl=sess_tmpl %}
+    <!-- EDIT MODAL -->
+    {% include 'interactionapp/partials/session_edit_modal.html' with s=sess_tmpl %}
 {% endfor %}
 
 
@@ -135,99 +135,112 @@
     document.addEventListener('DOMContentLoaded', function () {
         const questionTable = document.getElementById('questionTable').querySelector('tbody');
         const addRowBtn = document.getElementById('addRowBtn');
-        const removeRowBtn = document.getElementById('removeRowBtn');
         const form = document.querySelector('#addSessionModal form');
         const submitBtn = document.getElementById('submitSessionBtn');
 
-        // Add new row to question table
+        // ➕ Add new row with reflection_type + reflection_theme
         addRowBtn.addEventListener('click', function () {
             const newRow = document.createElement('tr');
             newRow.innerHTML = `
                 <td>
-                    <input type="text" class="form-control" name="reflection_topic[]" placeholder="e.g. finances, emotions">
+                    <select class="form-select" name="reflection_type[]" required>
+                        <option value="">-- Select Type --</option>
+                        <option value="topic">Topic</option>
+                        <option value="emotion">Emotion</option>
+                        <option value="pronoun">Pronoun</option>
+                        <option value="generic">Generic</option>
+                        <option value="main">Main</option>
+                    </select>
                 </td>
                 <td>
-                    <input type="number" class="form-control" name="depth[]" value="0" min="0" max="10">
+                    <input type="text" class="form-control" name="reflection_theme[]" placeholder="e.g. finances, anger" required>
                 </td>
                 <td>
-                    <textarea class="form-control" name="question_text[]" rows="1" placeholder="Enter question text"></textarea>
+                    <input type="number" class="form-control" name="depth[]" value="0" min="0" max="10" required>
                 </td>
                 <td>
-                    <input type="number" class="form-control" name="question_order[]" value="0" min="0">
+                    <textarea class="form-control" name="question_text[]" rows="1" placeholder="Enter question text" required></textarea>
+                </td>
+                <td>
+                    <input type="number" class="form-control" name="question_order[]" value="0" min="0" required>
                 </td>
                 <td>
                     <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeRow(this)">✕</button>
                 </td>
-
-                `;
+            `;
             questionTable.appendChild(newRow);
+            validateForm();
         });
+
+        // ✅ Form validation to ensure all inputs are filled
         function validateForm() {
-            // Basic required session-level fields
-            const sessionOrder = document.getElementById('session_order').value.trim();
-
-            // If session fields are empty, disable button right away
-            if (!sessionOrder) {
-                submitBtn.disabled = true;
-                return;
-            }
-
-            // Check each row in the question table
+            const sessionOrder = document.querySelector('[name="session_order"]').value.trim();
+            const duration = document.querySelector('[name="planned_duration"]').value.trim();
             const rows = document.querySelectorAll('#questionTable tbody tr');
-            let allRowsValid = true;
+
+            let allValid = !!sessionOrder && !!duration && rows.length > 0;
 
             rows.forEach(row => {
-                const topic = row.querySelector('[name="reflection_topic[]"]')?.value.trim();
+                const type = row.querySelector('[name="reflection_type[]"]')?.value.trim();
+                const theme = row.querySelector('[name="reflection_theme[]"]')?.value.trim();
                 const depth = row.querySelector('[name="depth[]"]')?.value.trim();
-                const question = row.querySelector('[name="question_text[]"]')?.value.trim();
+                const text = row.querySelector('[name="question_text[]"]')?.value.trim();
                 const order = row.querySelector('[name="question_order[]"]')?.value.trim();
 
-                if (!topic || !depth || !question || !order) {
-                    allRowsValid = false;
+                if (!type || !theme || !depth || !text || !order) {
+                    allValid = false;
                 }
             });
 
-            // Final check
-            submitBtn.disabled = !allRowsValid;
+            submitBtn.disabled = !allValid;
         }
 
-        // Run validation on any input change
         form.addEventListener('input', validateForm);
+        form.addEventListener('change', validateForm);
 
-        // Re-validate when rows are added/removed
-        document.getElementById('addRowBtn').addEventListener('click', () => {
-            setTimeout(validateForm, 100); // Wait for DOM update
-        });
-
-        document.getElementById('removeRowBtn').addEventListener('click', () => {
-            setTimeout(validateForm, 100);
-        });
-
-        // When modal opens, trigger validation once
         const modal = document.getElementById('addSessionModal');
-        modal.addEventListener('shown.bs.modal', () => {
-            validateForm();
-        });
+        modal.addEventListener('shown.bs.modal', validateForm);
     });
 
-
+    // ❌ Remove row
     function removeRow(button) {
         const row = button.closest('tr');
         row.parentNode.removeChild(row);
     }
 
-
+    // ✨ Add new row inside EDIT modal
     function addEditRow(sessionId) {
         const table = document.querySelector(`#editQuestionTable${sessionId} tbody`);
         const newRow = document.createElement('tr');
         newRow.innerHTML = `
-            <td><input type="text" class="form-control" name="reflection_topic[]" placeholder="e.g. emotions"></td>
-            <td><input type="number" class="form-control" name="depth[]" value="0" min="0" max="10"></td>
-            <td><textarea class="form-control" name="question_text[]" rows="1" placeholder="Enter question text"></textarea></td>
-            <td><input type="number" class="form-control" name="question_order[]" value="0" min="0"></td>
-            <td><button type="button" class="btn btn-sm btn-outline-danger" onclick="removeRow(this)">✕</button></td>
+            <td>
+                <select class="form-select" name="reflection_type[]" required>
+                    <option value="">-- Select Type --</option>
+                    <option value="topic">Topic</option>
+                    <option value="emotion">Emotion</option>
+                    <option value="pronoun">Pronoun</option>
+                    <option value="generic">Generic</option>
+                    <option value="main">Main</option>
+                </select>
+            </td>
+            <td>
+                <input type="text" class="form-control" name="reflection_theme[]" placeholder="e.g. future, fear" required>
+            </td>
+            <td>
+                <input type="number" class="form-control" name="depth[]" value="0" min="0" max="10" required>
+            </td>
+            <td>
+                <textarea class="form-control" name="question_text[]" rows="1" placeholder="Enter question text" required></textarea>
+            </td>
+            <td>
+                <input type="number" class="form-control" name="question_order[]" value="0" min="0" required>
+            </td>
+            <td>
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeRow(this)">✕</button>
+            </td>
         `;
         table.appendChild(newRow);
     }
 </script>
+
 {% endblock content %}

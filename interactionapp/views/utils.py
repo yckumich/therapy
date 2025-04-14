@@ -9,6 +9,10 @@ from langchain.schema import SystemMessage, HumanMessage
 import inflect
 from pydantic import BaseModel, Field
 from langchain.prompts import ChatPromptTemplate
+from summaryapp.liwc import get_values
+from django.utils.timezone import now
+
+
 
 ## NEXT STEP: List of important questions the chatbot must ask: parent, job, etc 
 ## The response must ask the question to guide the user to answer these question. 
@@ -568,3 +572,166 @@ def generate_contextual_response(session, user_message_str):
         sender='chatbot',
         message_text=response_message_str,
     )
+
+
+
+# ================== Rule-Base Logic ==================
+def get_dominant(item_dict):
+    """
+    Returns the dominant item in the dictionary based on:
+    - Top item's value is > 1
+    - Top item occurs at least 1.5x more than the second
+    - Input: dictionary of items with counts
+    - Output: dominant subject if any or None
+    """
+
+    sorted_items = sorted(item_dict.items(), key=lambda x: x[1], reverse=True)
+    if len(sorted_items) < 2:
+        return sorted_items[0][0] if sorted_items and sorted_items[0][1] > 1 else None
+    top, second = sorted_items[0], sorted_items[1]
+
+    return top[0] if top[1] > 1 and top[1] > second[1] * 1.5 else None
+
+
+
+def get_sorted_unasked(session, ref_type):
+    return session.sessionquestion_set.filter(
+        reflection_type=ref_type, is_asked=False
+    ).order_by('question_order', 'depth')
+
+def determine_next_question(session, 
+                            user_input: str, 
+                            last_question_meta: dict):
+    """
+    Determines the next question to ask in the therapy session.
+
+    Parameters:
+    - session: Django Session model instance
+    - user_input: latest message from the user
+    - last_question_meta: {
+        "question_id": Optional[int],
+        "reflection_type": Optional[str],
+        "source": str ("INTRO" or "QUESTION")
+      }
+
+    Returns:
+    dict:
+    {
+        "conversation_ended": bool,
+        "short_response": bool,
+        "question": SessionQuestion or None
+    }
+    """
+
+    # 0. End if session has exceeded planned duration
+    if (
+        session.start_time 
+        and session.session_template 
+        and session.session_template.planned_duration
+    ):
+        elapsed_minutes = (now() - session.start_time).total_seconds() / 60
+        if elapsed_minutes > session.session_template.planned_duration:
+            return {"conversation_ended": True,
+                    "short_response": False, 
+                    "question": None}
+
+    # 1. End if all questions used
+    if not session.sessionquestion_set.filter(is_asked=False).exists():
+        return {"conversation_ended": True, 
+                "short_response": False, 
+                "question": None}
+
+    # 2. Analyze user input
+    _, emos, topics, pronouns = get_values(user_input)
+    dominant_emo = get_dominant(emos)
+    dominant_topic = get_dominant(topics)
+
+    # 3. Reflection check
+    last_reflection_type = last_question_meta.get("reflection_type", "")
+    was_reflection = last_reflection_type in ["Topic", "Emotion", "Pronoun", "Generic"]
+
+    # === Decision Logic ===
+
+    # a. Short response check (length-based for now)
+    if (len(user_input.strip()) < 100 
+        and last_question_meta.get("source") != "INTRO" 
+        and not was_reflection):
+        return {"conversation_ended": False,
+                "short_response": True, 
+                "question": None}
+
+    # b. Topic Reflection
+    if dominant_topic and not was_reflection:
+        topic_qs = get_sorted_unasked(session, "Topic")
+        if topic_qs.exists():
+            q = topic_qs.first()
+            q.is_asked = True
+            q.save()
+            return {"conversation_ended": False, 
+                    "short_response": False, 
+                    "question": q}
+
+    # c. Emotion Reflection
+    if dominant_emo and not was_reflection:
+        emo_qs = get_sorted_unasked(session, "Emotion")
+        if emo_qs.exists():
+            q = emo_qs.first()
+            q.is_asked = True
+            q.save()
+            return {"conversation_ended": False, 
+                    "short_response": False, 
+                    "question": q}
+
+    # d. Pronoun Reflection
+    ipron = pronouns.get("IPRON", 0)
+    shehe = pronouns.get("SHEHE", 0)
+    i_pron = pronouns.get("I", 0)
+    if (ipron + shehe > i_pron) and not was_reflection:
+        pronoun_qs = get_sorted_unasked(session, "Pronoun")
+        if pronoun_qs.exists():
+            q = pronoun_qs.first()
+            q.is_asked = True
+            q.save()
+            return {"conversation_ended": False, 
+                    "short_response": False,
+                    "question": q}
+
+    # e. Generic Reflection
+    if not was_reflection:
+        generic_qs = get_sorted_unasked(session, "Generic")
+        if generic_qs.exists():
+            q = generic_qs.first()
+            q.is_asked = True
+            q.save()
+            return {"conversation_ended": False,
+                    "short_response": False, 
+                    "question": q}
+
+    # f. Main Question
+    main_qs = get_sorted_unasked(session, "Main")
+    if main_qs.exists():
+        q = main_qs.first()
+        q.is_asked = True
+        q.save()
+        return {"conversation_ended": False,
+                "short_response": False,
+                "question": q}
+
+    # g. Fallback: Any unasked question
+    fallback_qs = session.sessionquestion_set.filter(is_asked=False).order_by("question_order","depth")
+    if fallback_qs.exists():
+        q = fallback_qs.first()
+        q.is_asked = True
+        q.save()
+        return {"conversation_ended": False,
+                "short_response": False,
+                "question": q}
+
+    # No questions found — end the conversation
+    return {"conversation_ended": True,
+            "short_response": False,
+            "question": None}
+
+
+
+

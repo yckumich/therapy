@@ -103,8 +103,7 @@
                 {% csrf_token %}
 
                 <div class="modal-header">
-                    <h5 class="modal-title" id="addSessionModalLabel">Build a New Session for {{ conversation_tmpl.topic
-                        }}</h5>
+                    <h5 class="modal-title" id="addSessionModalLabel">Build a New Session for {{ conversation_tmpl.topic}}</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
 
@@ -138,9 +137,10 @@
                     <table class="table table-sm table-borderless" id="questionTable">
                         <thead>
                             <tr>
-                                <th style="width: 20%;">Reflection Topic<span class="text-danger">*</span></th>
+                                <th style="width: 15%;">Reflection Type<span class="text-danger">*</span></th>
+                                <th style="width: 15%;">Reflection Theme<span class="text-danger">*</span></th>
                                 <th style="width: 7%;">Depth<span class="text-danger">*</span></th>
-                                <th style="width: 61%;">Question Text<span class="text-danger">*</span></th>
+                                <th style="width: 51%;">Question Text<span class="text-danger">*</span></th>
                                 <th style="width: 7%;">Order<span class="text-danger">*</span></th>
                                 <th style="width: 5%;"></th>
                             </tr>
@@ -149,8 +149,17 @@
                             <!-- Start with 1 row by default -->
                             <tr>
                                 <td>
-                                    <input type="text" class="form-control" name="reflection_topic[]"
-                                        placeholder="e.g. finances, general" required>
+                                    <select class="form-select" name="reflection_type[]" required>
+                                        <option value="">-- Select Type --</option>
+                                        <option value="topic">Topic</option>
+                                        <option value="emotion">Emotion</option>
+                                        <option value="pronoun">Pronoun</option>
+                                        <option value="generic">Generic</option>
+                                        <option value="main">Main</option>
+                                    </select>
+                                </td>
+                                <td>
+                                    <input type="text" class="form-control" name="reflection_theme[]" placeholder="e.g. finances, anger" required>
                                 </td>
                                 <td>
                                     <input type="number" class="form-control" name="depth[]" value="0" min="0" max="10"
@@ -176,8 +185,7 @@
                     </div>
                     <!-- Add/Remove Row Buttons -->
                     <div class="d-flex justify-content-end">
-                        <button type="button" class="btn btn-outline-secondary me-2" id="addRowBtn">+ Add
-                            Question</button>
+                        <button type="button" class="btn btn-outline-secondary me-2" id="addRowBtn">+ Add Question</button>
                     </div>
 
                 </div>
@@ -231,26 +239,43 @@
                     <table class="table table-sm" id="editQuestionTable{{ s.id }}">
                         <thead>
                             <tr>
-                                <th style="width: 15%;">Reflection Topic</th>
-                                <th style="width: 7%;">Depth</th>
-                                <th style="width: 55%;">Question Text</th>
-                                <th style="width: 7%;">Order</th>
-                                <th style="width: 6%;"></th>
+                                <th style="width: 15%;">Reflection Type<span class="text-danger">*</span></th>
+                                <th style="width: 15%;">Reflection Theme<span class="text-danger">*</span></th>
+                                <th style="width: 7%;">Depth<span class="text-danger">*</span></th>
+                                <th style="width: 51%;">Question Text<span class="text-danger">*</span></th>
+                                <th style="width: 7%;">Order<span class="text-danger">*</span></th>
+                                <th style="width: 5%;"></th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for q in s.questiontemplate_set.all %}
-                            <tr>
-                                <td><input type="text" class="form-control" name="reflection_topic[]"
-                                        value="{{ q.reflection_topic }}"></td>
-                                <td><input type="number" class="form-control" name="depth[]" value="{{ q.depth }}"></td>
-                                <td><textarea class="form-control" name="question_text[]"
-                                        rows="1">{{ q.question_text }}</textarea></td>
-                                <td><input type="number" class="form-control" name="question_order[]"
-                                        value="{{ q.question_order }}"></td>
-                                <td><button type="button" class="btn btn-sm btn-outline-danger"
-                                        onclick="removeRow(this)">✕</button></td>
-                            </tr>
+                                <tr>
+                                    <td>
+                                        <select class="form-select" name="reflection_type[]" required>
+                                            <option value="">-- Select Type --</option>
+                                            <option value="topic" {% if q.reflection_type == "topic" %}selected{% endif %}>Topic</option>
+                                            <option value="emotion" {% if q.reflection_type == "emotion" %}selected{% endif %}>Emotion</option>
+                                            <option value="pronoun" {% if q.reflection_type == "pronoun" %}selected{% endif %}>Pronoun</option>
+                                            <option value="generic" {% if q.reflection_type == "generic" %}selected{% endif %}>Generic</option>
+                                            <option value="main" {% if q.reflection_type == "main" %}selected{% endif %}>Main</option>
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control" name="reflection_theme[]" value="{{ q.reflection_theme }}" required>
+                                    </td>
+                                    <td>
+                                        <input type="number" class="form-control" name="depth[]" value="{{ q.depth }}" min="0" max="10" required>
+                                    </td>
+                                    <td>
+                                        <textarea class="form-control" name="question_text[]" rows="1" required>{{ q.question_text }}</textarea>
+                                    </td>
+                                    <td>
+                                        <input type="number" class="form-control" name="question_order[]" value="{{ q.question_order }}" min="0" required>
+                                    </td>
+                                    <td>
+                                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeRow(this)">✕</button>
+                                    </td>
+                                </tr>
                             {% endfor %}
                         </tbody>
                     </table>
@@ -309,8 +334,9 @@
         const removeRowBtn = document.getElementById('removeRowBtn');
         const form = document.querySelector('#addSessionModal form');
         const submitBtn = document.getElementById('submitSessionBtn');
+
+        // Tooltip init
         const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-        
         tooltipTriggerList.forEach(function (tooltipTriggerEl) {
             new bootstrap.Tooltip(tooltipTriggerEl);
         });
@@ -321,24 +347,36 @@
             const newRow = document.createElement('tr');
             newRow.innerHTML = `
                 <td>
-                    <input type="text" class="form-control" name="reflection_topic[]" placeholder="e.g. finances, emotions">
+                    <select class="form-select" name="reflection_type[]" required>
+                        <option value="">-- Select Type --</option>
+                        <option value="topic">Topic</option>
+                        <option value="emotion">Emotion</option>
+                        <option value="pronoun">Pronoun</option>
+                        <option value="generic">Generic</option>
+                        <option value="main">Main</option>
+                    </select>
                 </td>
                 <td>
-                    <input type="number" class="form-control" name="depth[]" value="0" min="0" max="10">
+                    <input type="text" class="form-control" name="reflection_theme[]" placeholder="e.g. finances, anger" required>
                 </td>
                 <td>
-                    <textarea class="form-control" name="question_text[]" rows="1" placeholder="Enter question text"></textarea>
+                    <input type="number" class="form-control" name="depth[]" value="0" min="0" max="10" required>
                 </td>
                 <td>
-                    <input type="number" class="form-control" name="question_order[]" value="0" min="0">
+                    <textarea class="form-control" name="question_text[]" rows="1" placeholder="Enter question text" required></textarea>
+                </td>
+                <td>
+                    <input type="number" class="form-control" name="question_order[]" value="0" min="0" required>
                 </td>
                 <td>
                     <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeRow(this)">✕</button>
                 </td>
-
-                `;
+            `;
             questionTable.appendChild(newRow);
+            setTimeout(validateForm, 100); // Re-validate after adding
+
         });
+
         function validateForm() {
             // Basic required session-level fields
             const sessionOrder = document.getElementById('session_order').value.trim();
@@ -354,12 +392,13 @@
             let allRowsValid = true;
 
             rows.forEach(row => {
-                const topic = row.querySelector('[name="reflection_topic[]"]')?.value.trim();
+                const type = row.querySelector('[name="reflection_type[]"]')?.value.trim();
+                const theme = row.querySelector('[name="reflection_theme[]"]')?.value.trim();
                 const depth = row.querySelector('[name="depth[]"]')?.value.trim();
-                const question = row.querySelector('[name="question_text[]"]')?.value.trim();
+                const text = row.querySelector('[name="question_text[]"]')?.value.trim();
                 const order = row.querySelector('[name="question_order[]"]')?.value.trim();
 
-                if (!topic || !depth || !question || !order) {
+                if (!type || !theme || !depth || !text || !order) {
                     allRowsValid = false;
                 }
             });
@@ -380,6 +419,7 @@
             setTimeout(validateForm, 100);
         });
 
+
         // When modal opens, trigger validation once
         const modal = document.getElementById('addSessionModal');
         modal.addEventListener('shown.bs.modal', () => {
@@ -394,15 +434,36 @@
     }
 
 
+    // Add row in EDIT modal
     function addEditRow(sessionId) {
         const table = document.querySelector(`#editQuestionTable${sessionId} tbody`);
         const newRow = document.createElement('tr');
         newRow.innerHTML = `
-            <td><input type="text" class="form-control" name="reflection_topic[]" placeholder="e.g. emotions"></td>
-            <td><input type="number" class="form-control" name="depth[]" value="0" min="0" max="10"></td>
-            <td><textarea class="form-control" name="question_text[]" rows="1" placeholder="Enter question text"></textarea></td>
-            <td><input type="number" class="form-control" name="question_order[]" value="0" min="0"></td>
-            <td><button type="button" class="btn btn-sm btn-outline-danger" onclick="removeRow(this)">✕</button></td>
+            <td>
+                <select class="form-select" name="reflection_type[]" required>
+                    <option value="">-- Select Type --</option>
+                    <option value="topic">Topic</option>
+                    <option value="emotion">Emotion</option>
+                    <option value="pronoun">Pronoun</option>
+                    <option value="generic">Generic</option>
+                    <option value="main">Main</option>
+                </select>
+            </td>
+            <td>
+                <input type="text" class="form-control" name="reflection_theme[]" placeholder="e.g. finances, anger" required>
+            </td>
+            <td>
+                <input type="number" class="form-control" name="depth[]" value="0" min="0" max="10" required>
+            </td>
+            <td>
+                <textarea class="form-control" name="question_text[]" rows="1" placeholder="Enter question text" required></textarea>
+            </td>
+            <td>
+                <input type="number" class="form-control" name="question_order[]" value="0" min="0" required>
+            </td>
+            <td>
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeRow(this)">✕</button>
+            </td>
         `;
         table.appendChild(newRow);
     }

@@ -46,10 +46,11 @@ class ConversationCreateView(CreateView):
             for q_template in s_template.questiontemplate_set.all():
                 SessionQuestion.objects.create(
                     session=new_session,
-                    reflection_topic=q_template.reflection_topic,
                     depth=q_template.depth,
                     question_text=q_template.question_text,
                     question_order=q_template.question_order,
+                    reflection_type=q_template.reflection_type,
+                    reflection_theme=q_template.reflection_theme,
                     is_asked=False,
                 )
 
