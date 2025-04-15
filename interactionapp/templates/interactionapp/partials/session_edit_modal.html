@@ -44,7 +44,7 @@
                             {% for q in s.questiontemplate_set.all %}
                             <tr>
                                 <td>
-                                    <select class="form-select" name="reflection_type[]" required>
+                                    <select class="form-select reflection-type" name="reflection_type[]" required>
                                         <option value="">-- Select Type --</option>
                                         <option value="topic" {% if q.reflection_type == "topic" %}selected{% endif %}>Topic</option>
                                         <option value="emotion" {% if q.reflection_type == "emotion" %}selected{% endif %}>Emotion</option>
@@ -53,7 +53,7 @@
                                         <option value="main" {% if q.reflection_type == "main" %}selected{% endif %}>Main</option>
                                     </select>
                                 </td>
-                                <td><input type="text" class="form-control" name="reflection_theme[]" value="{{ q.reflection_theme }}" required></td>
+                                <td><input type="text" class="form-control reflection-theme" name="reflection_theme[]" placeholder="e.g. finances, anger" required></td>
                                 <td><input type="number" class="form-control" name="depth[]" value="{{ q.depth }}" min="0" max="10" required></td>
                                 <td><textarea class="form-control" name="question_text[]" rows="1" required>{{ q.question_text }}</textarea></td>
                                 <td><input type="number" class="form-control" name="question_order[]" value="{{ q.question_order }}" min="0" required></td>
@@ -80,3 +80,81 @@
         </div>
     </div>
 </div>
+
+
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        function setupReflectionThemeLock(row) {
+            const typeSelect = row.querySelector('.reflection-type');
+            const themeInput = row.querySelector('.reflection-theme');
+            if (!typeSelect || !themeInput) return;
+
+            const originalValue = themeInput.value; // <- Fix to preserve actual reflection_theme
+
+            function updateThemeLock() {
+                const selected = typeSelect.value.toLowerCase();
+                if (selected === "generic" || selected === "main") {
+                    themeInput.value = selected.charAt(0).toUpperCase() + selected.slice(1);
+                    themeInput.readOnly = true;
+                    themeInput.classList.add("bg-light");
+                } else {
+                    if (themeInput.readOnly && (originalValue === 'Generic' || originalValue === 'Main')) {
+                        themeInput.value = ''; // only clear if previously auto-filled
+                    }
+                    themeInput.readOnly = false;
+                    themeInput.classList.remove("bg-light");
+                }
+            }
+
+            typeSelect.addEventListener('change', updateThemeLock);
+            updateThemeLock();
+        }
+
+        // Initialize existing rows on modal open
+        document.querySelectorAll('[id^="sessionTemplateEditModal"]').forEach(modal => {
+            modal.addEventListener('shown.bs.modal', function () {
+                modal.querySelectorAll('tbody tr').forEach(setupReflectionThemeLock);
+            });
+        });
+
+        window.addEditRow = function (sessionId) {
+            const tbody = document.querySelector(`#editQuestionTable${sessionId} tbody`);
+            const newRow = document.createElement("tr");
+            newRow.innerHTML = `
+                <td>
+                    <select class="form-select reflection-type" name="reflection_type[]" required>
+                        <option value="">-- Select Type --</option>
+                        <option value="topic">Topic</option>
+                        <option value="emotion">Emotion</option>
+                        <option value="pronoun">Pronoun</option>
+                        <option value="generic">Generic</option>
+                        <option value="main">Main</option>
+                    </select>
+                </td>
+                <td>
+                    <input type="text" class="form-control reflection-theme" name="reflection_theme[]" placeholder="e.g. future, fear" required>
+                </td>
+                <td>
+                    <input type="number" class="form-control" name="depth[]" value="0" min="0" max="10" required>
+                </td>
+                <td>
+                    <textarea class="form-control" name="question_text[]" rows="1" placeholder="Enter question text" required></textarea>
+                </td>
+                <td>
+                    <input type="number" class="form-control" name="question_order[]" value="0" min="0" required>
+                </td>
+                <td>
+                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeRow(this)">✕</button>
+                </td>
+            `;
+            tbody.appendChild(newRow);
+            setupReflectionThemeLock(newRow);
+        };
+
+        window.removeRow = function (btn) {
+            const row = btn.closest("tr");
+            row.remove();
+        };
+    });
+</script>

@@ -341,6 +341,7 @@
             new bootstrap.Tooltip(tooltipTriggerEl);
         });
 
+        document.querySelectorAll('#questionTable tbody tr').forEach(setupReflectionTypeLogic);
 
         // Add new row to question table
         addRowBtn.addEventListener('click', function () {
@@ -373,10 +374,12 @@
                 </td>
             `;
             questionTable.appendChild(newRow);
+            setupReflectionTypeLogic(newRow);
             setTimeout(validateForm, 100); // Re-validate after adding
 
         });
 
+        // === Form validation ===
         function validateForm() {
             // Basic required session-level fields
             const sessionOrder = document.getElementById('session_order').value.trim();
@@ -410,6 +413,44 @@
         // Run validation on any input change
         form.addEventListener('input', validateForm);
 
+        function setupReflectionTypeLogic(row) {
+            const typeSelect = row.querySelector('[name="reflection_type[]"]');
+            const themeInput = row.querySelector('[name="reflection_theme[]"]');
+
+            if (!typeSelect || !themeInput) return;
+
+            function updateThemeInput() {
+                const type = typeSelect.value.toLowerCase();
+                if (type === "generic" || type === "main") {
+                    themeInput.value = type.charAt(0).toUpperCase() + type.slice(1); // Capitalize
+                    themeInput.readOnly = true;
+                    themeInput.classList.add("bg-light"); // Light grey background
+                } else {
+                    // ✅ Fix: Only clear the theme if it was previously auto-filled (i.e., readOnly)
+                    if (themeInput.readOnly) {
+                        themeInput.value = "";
+                    }
+                    themeInput.readOnly = false;
+                    themeInput.classList.remove("bg-light");
+                }
+            }
+
+            typeSelect.addEventListener("change", updateThemeInput);
+            updateThemeInput(); // Initial check
+        }
+
+
+        {% for s in session_templates %}
+            const editModal{{ s.id }} = document.getElementById('sessionTemplateEditModal{{ s.id }}');
+            if (editModal{{ s.id }}) {
+                editModal{{ s.id }}.addEventListener('shown.bs.modal', function () {
+                    const rows = editModal{{ s.id }}.querySelectorAll('tbody tr');
+                    rows.forEach(setupReflectionTypeLogic);
+                });
+            }
+        {% endfor %}
+
+
         // Re-validate when rows are added/removed
         document.getElementById('addRowBtn').addEventListener('click', () => {
             setTimeout(validateForm, 100); // Wait for DOM update
@@ -425,6 +466,7 @@
         modal.addEventListener('shown.bs.modal', () => {
             validateForm();
         });
+        
     });
 
 
@@ -466,6 +508,8 @@
             </td>
         `;
         table.appendChild(newRow);
+        setupReflectionTypeLogic(newRow);
     }
+
 </script>
 {% endblock content %}

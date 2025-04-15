@@ -44,11 +44,11 @@ class SessionStartView(TemplateView):
         conversation = get_object_or_404(Conversation, pk=conversation_id, user=request.user)
         session = get_object_or_404(Session, pk=session_id, conversation=conversation)
 
-        # Get survey responses
-        life_satisfaction = request.POST.get('life_satisfaction')
-        stress_level = request.POST.get('stress_level')
+        #If session is already started, redirect to chat
+        if session.start_time:
+            return redirect(reverse('interactionapp:chat', kwargs={'session_pk': session.pk}))
 
-        #get question response
+        # Get survey responses
         life_satisfaction = request.POST.get('life_satisfaction')
         stress_level = request.POST.get('stress_level')
 

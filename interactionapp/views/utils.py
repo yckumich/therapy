@@ -24,6 +24,10 @@ from django.utils.timezone import now
 
 RESPONSE_THINKING_TIME = 5.5
 
+def strip_prefix(text):
+    if text.lower().startswith("chatbot:"):
+        return text[len("chatbot:"):].lstrip()
+    return text
 
 def get_llm(language):
     return ChatOpenAI(
@@ -190,7 +194,7 @@ def get_or_create_initial_message(conversation, session):
     os.environ["OPENAI_API_KEY"] = settings.OPENAI_API_KEY
 
     # 3) Determine if this is the first session in the conversation or not.
-    prior_sessions = conversation.session_set.filter(pk__lt=session.pk).order_by('start_time')
+    prior_sessions = conversation.session_set.filter(session_order__lt=session.session_order)
     prior_sessions_count = prior_sessions.count()
     print("*****prior_sessions_count*****:", prior_sessions_count)
 
@@ -256,6 +260,8 @@ def get_or_create_initial_message(conversation, session):
     # 7) Invoke the LLM to get the initial message
     response = llm.invoke(messages)
     initial_message_text = response.content.strip()
+    initial_message_text = strip_prefix(initial_message_text)
+    
 
     # 8) Create a ChatMessage in the database with is_initial=True
     new_initial = ChatMessage.objects.create(
@@ -287,9 +293,17 @@ def offer_session_closure(session, user_message_str):
     os.environ["LANGSMITH_PROJECT"] = settings.LANGSMITH_PROJECT
     os.environ["OPENAI_API_KEY"] = settings.OPENAI_API_KEY
 
+    chat_history_str = get_session_history_as_text(session)
+
     # 3) Build the system prompt referencing the user's last message
     system_prompt = f"""
         You are an experienced therapist having a conversation with a user.
+        
+        This therapy session has covered the following discussion so far:
+        -----------------------------
+        {chat_history_str}
+        -----------------------------
+        
         The user’s most recent statement:
         '{user_message_str}'
         
@@ -319,6 +333,7 @@ def offer_session_closure(session, user_message_str):
 
     response = llm.invoke(messages)
     termination_text = response.content.strip()
+    termination_text = strip_prefix(termination_text)
 
     end_time = time.perf_counter()
     elapsed_time = end_time - start_time
@@ -332,6 +347,7 @@ def offer_session_closure(session, user_message_str):
         sender='chatbot',
         message_text=termination_text,
         is_end_session_prompt=True,
+        question_ref=None,
     )
 
 #--------------------------------------------------------------------
@@ -473,7 +489,11 @@ def generate_session_closing_message_obj(session):
 
 #--------------------------------------------------------------------
 
-def generate_contextual_response(session, user_message_str):
+def generate_contextual_response(session, 
+                                 user_message_str,
+                                 question_obj=None, 
+                                 is_short_response=False):
+    
     """
     Generates a context-aware, therapeutic chatbot response for the ongoing session.
     1) Collects all previous session summaries in the current conversation.
@@ -482,22 +502,31 @@ def generate_contextual_response(session, user_message_str):
        retaining empathetic and supportive tone.
     4) Produces a ChatMessage object with the LLM’s response, simulating a minimum 
        thinking time of RESPONSE_THINKING_TIME (5.5s).
+       
+    Parameters:
+        - session: Session instance.
+        - user_message_str: the user's most recent input.
+        - question_obj: SessionQuestion object used to guide this response (optional).
+        - is_short_response: True if the response is a brief bridge rather than question-based.
+
+    Returns:
+        - ChatMessage instance (already saved).
     """
 
-    # 0) Simulate "thinking time"
     start_time = time.perf_counter()
 
-    # 1) Prepare environment and model settings for the LLM.
-    openai.api_key = settings.OPENAI_API_KEY
+    # === OpenAI + LangSmith Environment Setup ===
+    os.environ["OPENAI_API_KEY"] = settings.OPENAI_API_KEY
     os.environ["LANGSMITH_TRACING"] = "true"
     os.environ["LANGSMITH_ENDPOINT"] = "https://api.smith.langchain.com"
     os.environ["LANGSMITH_API_KEY"] = settings.LANGSMITH_API_KEY
     os.environ["LANGSMITH_PROJECT"] = settings.LANGSMITH_PROJECT
-    os.environ["OPENAI_API_KEY"] = settings.OPENAI_API_KEY
 
-    # 2) Gather summary notes from all previous sessions in the same 
-    #    conversation (excluding current).
+    # === Context ===
     conversation = session.conversation
+    conversation_topic = conversation.topic or "General Topic"
+
+    # Gather prior session summaries
     prior_sessions_qs = conversation.session_set.filter(pk__lt=session.pk).order_by('start_time')
     all_summaries_str = ""
     for idx, prior_sess in enumerate(prior_sessions_qs, start=1):
@@ -507,71 +536,97 @@ def generate_contextual_response(session, user_message_str):
                                else "Unknown DateTime")
         all_summaries_str += f"\nSession #{idx} ({sess_start_time_str}) Summary:\n{summary_note}\n"
 
-    # 3) Gather the full chat history for the current session (the highest priority context).
+    # Get chat history
     current_session_history = get_session_history_as_text(session)
 
-    # 4) Create a system prompt instructing the LLM to respond as a 
-    #    professional therapist, referencing both historical summaries 
-    #    and current conversation.
-    conversation_topic = conversation.topic or "General Topic"
-    conversation_description = conversation.description or "No description provided."
-
-    system_prompt = f"""
-        You are an experienced therapist specialized in '{conversation_topic}'.
-
-        Below is background context from previous sessions (if any):
-        -------------------------
-        {all_summaries_str if all_summaries_str else "No prior session summaries."}
-        -------------------------
-
-        The user is continuing a session on the topic:
-        - Topic: {conversation_topic}
-        - Description: {conversation_description}
-
-        Below is the FULL chat transcript (highest priority context) for the current session so far:
-        -------------------------
-        {current_session_history}
-        -------------------------
-
-        The user's last message was: '{user_message_str}'
-
-        Please generate a gentle, kind, and professional response that:
-        1) Acknowledges the user's current statement.
-        2) Offers therapeutic insight or guidance aligned with the conversation topic.
-        3) Retains empathy and a supportive tone.
-        4) Reflects any relevant progress or details from prior sessions if useful.
-        5) Ends with an open-ended question to invite the user to share more about their thoughts, feelings, or experiences.
-
+    # === Build PROMPT ===
+    if is_short_response:
+        system_prompt = f"""
+            You are a compassionate therapist engaged in a therapy session on the topic of '{conversation_topic}'.
+            
+            Here is context from prior sessions:
+            -------------------------
+            {all_summaries_str if all_summaries_str else "No prior session summaries."}
+            -------------------------
+            
+            Here is the current chat log:
+            -------------------------
+            {current_session_history}
+            -------------------------
+            
+            The user just sent this message:
+            "{user_message_str}"
+            
+            Please generate a **very short response** (1–2 sentences) that:
+            - Acknowledges the user's input.
+            - Feels natural and emotionally supportive.
+            - **Does not introduce new content or ideas.**
+            - Encourages the user to expand gently, using one of the following examples:
+            
+            Examples:
+            - "Say a little more..."
+            - "Tell me more."
+            - "This is helpful. How do you feel now as you talk about this?"
+            - "Don’t stop. Say more..."
+            - "Anything you would like to add?"
+            - "Following up to that, where will you go from here?"
+            
+            Choose one based on the tone of the user's message.
+        """
+    else:
+        question_str = f"The guiding question is:\n\t'{question_obj.question_text}'" if question_obj else ""
+        system_prompt = f"""
+            You are an experienced therapist specialized in '{conversation_topic}'.
+            
+            Here is context from previous sessions:
+            -------------------------
+            {all_summaries_str if all_summaries_str else "No prior session summaries."}
+            -------------------------
+            
+            Current session history:
+            -------------------------
+            {current_session_history}
+            -------------------------
+            
+            The user's latest message is:
+            "{user_message_str}"
+            
+            {question_str}
+            
+            Please generate a thoughtful, empathetic, and professional response that:
+            - Responds directly to the user's message.
+            - Builds on the guiding question if provided.
+            - Uses warm and gentle tone.
+            - Ends with a thoughtful open-ended question to continue the discussion.
         """
 
-    # 5) Create the LLM instance (LangChain).
-    language = session.conversation.language or "English"
-    system_prompt = adjust_prompt_for_language(system_prompt,language)
+    # === Final LLM setup ===
+    language = conversation.language or "English"
+    system_prompt = adjust_prompt_for_language(system_prompt, language)
     llm = get_llm(language)
 
-    # 6) Build the message sequence and invoke the LLM.
     messages = [
         SystemMessage(content=system_prompt),
-        HumanMessage(
-            content="""
-            Please generate a concise, empathetic response for a comfortable and effective 
-            therapeutic experience, and be sure to include an open-ended question at the end.
-            """)
+        HumanMessage(content="Please write the appropriate response.")
     ]
-    response = llm.invoke(messages)
-    response_message_str = response.content.strip()
 
-    # 7) Enforce minimum thinking time.
-    end_time = time.perf_counter()
-    elapsed_time = end_time - start_time
+    response = llm.invoke(messages)
+    response_text = response.content.strip()
+    response_text = strip_prefix(response_text)  # Add this line
+
+    # Enforce minimum response delay
+    elapsed_time = time.perf_counter() - start_time
+    
     if elapsed_time < RESPONSE_THINKING_TIME:
         time.sleep(RESPONSE_THINKING_TIME - elapsed_time)
 
     return ChatMessage.objects.create(
         session=session,
-        sender='chatbot',
-        message_text=response_message_str,
+        sender="chatbot",
+        message_text=response_text,
+        question_ref=None if is_short_response else question_obj
     )
+
 
 
 
@@ -617,29 +672,37 @@ def determine_next_question(session,
     Returns:
     dict:
     {
-        "conversation_ended": bool,
+        "end_conversation": bool,
         "short_response": bool,
         "question": SessionQuestion or None
     }
     """
 
     # 0. End if session has exceeded planned duration
-    if (
-        session.start_time 
-        and session.session_template 
-        and session.session_template.planned_duration
-    ):
-        elapsed_minutes = (now() - session.start_time).total_seconds() / 60
-        if elapsed_minutes > session.session_template.planned_duration:
-            return {"conversation_ended": True,
-                    "short_response": False, 
-                    "question": None}
 
-    # 1. End if all questions used
-    if not session.sessionquestion_set.filter(is_asked=False).exists():
-        return {"conversation_ended": True, 
-                "short_response": False, 
-                "question": None}
+    elapsed_minutes = (now() - session.start_time).total_seconds() / 60 if session.start_time else 0
+    # 1a. If no more questions and time is still left (extended session)
+    if (
+        elapsed_minutes < session.current_allowed_duration and
+        not session.sessionquestion_set.filter(is_asked=False).exists()
+    ):
+        return {
+            "end_conversation": False,
+            "short_response": True,
+            "question": None
+        }
+    
+    # 1b. If no more questions and even extended time is up
+    if (
+        elapsed_minutes >= session.current_allowed_duration and
+        not session.sessionquestion_set.filter(is_asked=False).exists()
+    ):
+        return {
+            "end_conversation": True,
+            "short_response": False,
+            "question": None
+        }
+
 
     # 2. Analyze user input
     _, emos, topics, pronouns = get_values(user_input)
@@ -656,7 +719,7 @@ def determine_next_question(session,
     if (len(user_input.strip()) < 100 
         and last_question_meta.get("source") != "INTRO" 
         and not was_reflection):
-        return {"conversation_ended": False,
+        return {"end_conversation": False,
                 "short_response": True, 
                 "question": None}
 
@@ -667,7 +730,7 @@ def determine_next_question(session,
             q = topic_qs.first()
             q.is_asked = True
             q.save()
-            return {"conversation_ended": False, 
+            return {"end_conversation": False, 
                     "short_response": False, 
                     "question": q}
 
@@ -678,7 +741,7 @@ def determine_next_question(session,
             q = emo_qs.first()
             q.is_asked = True
             q.save()
-            return {"conversation_ended": False, 
+            return {"end_conversation": False, 
                     "short_response": False, 
                     "question": q}
 
@@ -692,7 +755,7 @@ def determine_next_question(session,
             q = pronoun_qs.first()
             q.is_asked = True
             q.save()
-            return {"conversation_ended": False, 
+            return {"end_conversation": False, 
                     "short_response": False,
                     "question": q}
 
@@ -703,7 +766,7 @@ def determine_next_question(session,
             q = generic_qs.first()
             q.is_asked = True
             q.save()
-            return {"conversation_ended": False,
+            return {"end_conversation": False,
                     "short_response": False, 
                     "question": q}
 
@@ -713,7 +776,7 @@ def determine_next_question(session,
         q = main_qs.first()
         q.is_asked = True
         q.save()
-        return {"conversation_ended": False,
+        return {"end_conversation": False,
                 "short_response": False,
                 "question": q}
 
@@ -723,12 +786,12 @@ def determine_next_question(session,
         q = fallback_qs.first()
         q.is_asked = True
         q.save()
-        return {"conversation_ended": False,
+        return {"end_conversation": False,
                 "short_response": False,
                 "question": q}
 
     # No questions found — end the conversation
-    return {"conversation_ended": True,
+    return {"end_conversation": True,
             "short_response": False,
             "question": None}
 

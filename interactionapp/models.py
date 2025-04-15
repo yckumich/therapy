@@ -124,6 +124,7 @@ class Session(models.Model):
     end_time = models.DateTimeField(blank=True, null=True)
     summary_notes = models.TextField(blank=True, null=True)
     planned_duration = models.IntegerField(default=0)
+    current_allowed_duration =  models.IntegerField(default=0)
     session_order = models.PositiveIntegerField(default=1)
     session_notes = models.TextField(blank=True, null=True)
     is_active = models.BooleanField(default=True)
@@ -181,15 +182,25 @@ class SessionQuestion(models.Model):
 
 class ChatMessage(models.Model):
     session = models.ForeignKey(Session, on_delete=models.CASCADE)
-    sender = models.CharField(max_length=50, choices=[('user','User'), ('chatbot','Chatbot')])
+    sender = models.CharField(max_length=10, choices=[
+        ('user', 'User'),
+        ('chatbot', 'Chatbot'),
+    ])    
     message_text = models.TextField()
     timestamp = models.DateTimeField(auto_now_add=True)
     is_initial = models.BooleanField(default=False)
     is_end_session_prompt = models.BooleanField(default=False)
     is_final = models.BooleanField(default=False)
 
+    # Optional link to the question that generated this response (only chatbot)
+    question_ref = models.ForeignKey(
+        to=SessionQuestion,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+    )
     def __str__(self):
-        return f"Message(id={self.id}) from {self.sender} in Session({self.session.id}) from user_id={self.session.conversation.user.username}"
+        return f"{self.sender.title()} | Session #{self.session.id}: {self.message_text[:50]}"
     
 
 

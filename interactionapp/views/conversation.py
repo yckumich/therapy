@@ -39,6 +39,7 @@ class ConversationCreateView(CreateView):
                 conversation=temp_conversation,
                 session_template=s_template,
                 planned_duration=s_template.planned_duration,
+                current_allowed_duration=s_template.planned_duration,
                 session_order=s_template.session_order,
                 session_notes = s_template.session_notes,
             )

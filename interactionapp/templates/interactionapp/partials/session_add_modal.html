@@ -40,7 +40,7 @@
                         <tbody>
                             <tr>
                                 <td>
-                                    <select class="form-select" name="reflection_type[]" required>
+                                    <select class="form-select reflection-type" name="reflection_type[]" required>
                                         <option value="">-- Select Type --</option>
                                         <option value="topic">Topic</option>
                                         <option value="emotion">Emotion</option>
@@ -50,7 +50,7 @@
                                     </select>
                                 </td>
                                 <td>
-                                    <input type="text" class="form-control" name="reflection_theme[]" placeholder="e.g. finances, anger" required>
+                                    <input type="text" class="form-control reflection-theme" name="reflection_theme[]" placeholder="e.g. finances, anger" required>
                                 </td>
                                 <td>
                                     <input type="number" class="form-control" name="depth[]" value="0" min="0" max="10" required>
@@ -80,3 +80,74 @@
         </div>
     </div>
 </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        function setupReflectionThemeControl(row) {
+            const typeSelect = row.querySelector('.reflection-type');
+            const themeInput = row.querySelector('.reflection-theme');
+            if (!typeSelect || !themeInput) return;
+    
+            function handleChange() {
+                const value = typeSelect.value.toLowerCase();
+                if (value === "generic" || value === "main") {
+                    themeInput.value = value.charAt(0).toUpperCase() + value.slice(1);
+                    themeInput.readOnly = true;
+                    themeInput.classList.add("bg-light");
+                } else {
+                    themeInput.readOnly = false;
+                    themeInput.classList.remove("bg-light");
+                    themeInput.value = "";
+                }
+            }
+    
+            typeSelect.addEventListener("change", handleChange);
+            handleChange();  // Run once on load
+        }
+    
+        // Setup logic for initial row
+        document.querySelectorAll('#questionTable tbody tr').forEach(setupReflectionThemeControl);
+    
+        // Watch new rows
+        const addRowBtn = document.getElementById("addRowBtn");
+        addRowBtn.addEventListener("click", () => {
+            const tableBody = document.querySelector("#questionTable tbody");
+            const newRow = document.createElement("tr");
+            newRow.innerHTML = `
+                <td>
+                    <select class="form-select reflection-type" name="reflection_type[]" required>
+                        <option value="">-- Select Type --</option>
+                        <option value="topic">Topic</option>
+                        <option value="emotion">Emotion</option>
+                        <option value="pronoun">Pronoun</option>
+                        <option value="generic">Generic</option>
+                        <option value="main">Main</option>
+                    </select>
+                </td>
+                <td>
+                    <input type="text" class="form-control reflection-theme" name="reflection_theme[]" placeholder="e.g. finances, anger" required>
+                </td>
+                <td>
+                    <input type="number" class="form-control" name="depth[]" value="0" min="0" max="10" required>
+                </td>
+                <td>
+                    <textarea class="form-control" name="question_text[]" rows="1" required></textarea>
+                </td>
+                <td>
+                    <input type="number" class="form-control" name="question_order[]" value="0" min="0" required>
+                </td>
+                <td>
+                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeRow(this)">✕</button>
+                </td>
+            `;
+            tableBody.appendChild(newRow);
+            setupReflectionThemeControl(newRow);
+        });
+    
+        window.removeRow = function (btn) {
+            const row = btn.closest("tr");
+            row.parentNode.removeChild(row);
+        };
+    });
+</script>
+    
