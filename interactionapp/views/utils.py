@@ -5,10 +5,10 @@ import time
 from ..models import ChatMessage, Session
 import openai
 from langchain_openai import ChatOpenAI
-from langchain.schema import SystemMessage, HumanMessage
+from langchain_core.messages import SystemMessage, HumanMessage
 import inflect
 from pydantic import BaseModel, Field
-from langchain.prompts import ChatPromptTemplate
+from langchain_core.prompts import ChatPromptTemplate
 from summaryapp.liwc import get_values
 from django.utils.timezone import now
 
